@@ -2744,8 +2744,8 @@ function eventPanelHtml(sc){
       <label class="fld"><span>Age from</span><input type="number" id="ev-agemin-${sc}" min="0" max="18" value="6"></label>
       <label class="fld"><span>Age to</span><input type="number" id="ev-agemax-${sc}" min="0" max="18" value="12"></label>
       <label class="fld"><span>Order</span><select id="ev-sort-${sc}"><option value="name">A to Z by name</option><option value="class">By service &amp; class</option></select></label>
-      <label class="fld"><span>Blank rows for regulars</span><input type="number" id="ev-spare-${sc}" min="0" max="100" value="15"></label>
-      <label class="fld"><span>Visitor rows</span><input type="number" id="ev-visitors-${sc}" min="0" max="150" value="30"></label>
+      <label class="fld"><span>Blank rows for walk-in regulars (min 5)</span><input type="number" id="ev-spare-${sc}" min="5" max="100" value="15"></label>
+      <label class="fld"><span>Visitor rows (min 10)</span><input type="number" id="ev-visitors-${sc}" min="10" max="150" value="30"></label>
       <label class="fld wide"><span>Who to list</span><select id="ev-mode-${sc}"><option value="reg">Registered children only</option><option value="both">Registered children + RSVP list</option><option value="rsvp">RSVP list only</option></select></label>
       <div class="fld full"><span>RSVP list (optional) - paste names, one per line (add age and CN / EN after commas if you know them, e.g. Ava Tan, 8, EN)</span><textarea id="ev-rsvp-${sc}" rows="5" placeholder="One child per line. Any format works, e.g.&#10;Ava Tan&#10;Ben Lee, 9, EN&#10;Chong Xiao Wen (CN)" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13px;resize:vertical;"></textarea><div style="display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap;"><input type="file" id="ev-rsvpfile-${sc}" accept=".csv,.txt,.tsv" style="width:auto;height:auto;border:none;padding:0;font-size:12px;"><button type="button" class="act-btn ghost" id="ev-rsvpclear-${sc}">Clear list</button></div></div>
       <div class="fld full"><span>Include children from</span><div class="ev-checks"><label><input type="checkbox" id="ev-cn-${sc}" checked> Chinese service</label><label><input type="checkbox" id="ev-en-${sc}" checked> English service</label></div></div>
@@ -2785,8 +2785,8 @@ function readEventControls(sc){
     ageMin: parseInt(g("ev-agemin").value, 10),
     ageMax: parseInt(g("ev-agemax").value, 10),
     sort: g("ev-sort").value,
-    visitors: Math.max(0, Math.min(150, parseInt(g("ev-visitors").value, 10) || 0)),
-    spare: Math.max(0, Math.min(100, parseInt(g("ev-spare").value, 10) || 0)),
+    visitors: Math.max(10, Math.min(150, parseInt(g("ev-visitors").value, 10) || 30)),
+    spare: Math.max(5, Math.min(100, parseInt(g("ev-spare").value, 10) || 15)),
     mode: g("ev-mode").value,
     rsvp: parseRsvp(g("ev-rsvp").value),
     cn: g("ev-cn").checked, en: g("ev-en").checked
