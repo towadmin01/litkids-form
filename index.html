@@ -509,6 +509,8 @@ body.printing-event #event-print-view{ display:block; padding:0; }
 #ev-table td.nm{ text-align:left; padding-left:8px; font-size:15px; font-weight:700; line-height:1.15; }
 #ev-table td.cl{ font-size:11.5px; line-height:1.1; }
 #ev-table td.ag, #ev-table td.sv{ font-weight:700; }
+#ev-table td.sv-cn{ background:#FBE3DF; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+#ev-table td.sv-en{ background:#DCEBF8; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 #ev-table tr, #ev-visitor-table tr{ break-inside:avoid; page-break-inside:avoid; }
 #ev-visitor-wrap{ break-before:page; page-break-before:always; }
 .ev-vis-title{ font-size:20px; font-weight:800; color:var(--coral-dark); margin:0 0 8px; }
@@ -2745,7 +2747,7 @@ function eventPanelHtml(sc){
       <label class="fld"><span>Blank rows for regulars</span><input type="number" id="ev-spare-${sc}" min="0" max="100" value="15"></label>
       <label class="fld"><span>Visitor rows</span><input type="number" id="ev-visitors-${sc}" min="0" max="150" value="30"></label>
       <label class="fld wide"><span>Who to list</span><select id="ev-mode-${sc}"><option value="reg">Registered children only</option><option value="both">Registered children + RSVP list</option><option value="rsvp">RSVP list only</option></select></label>
-      <div class="fld full"><span>RSVP list (optional) - paste names, one per line (add age after a comma if known, e.g. Ava Tan, 8)</span><textarea id="ev-rsvp-${sc}" rows="5" placeholder="Paste the RSVP names here, or load a CSV / text file below" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13px;resize:vertical;"></textarea><div style="display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap;"><input type="file" id="ev-rsvpfile-${sc}" accept=".csv,.txt,.tsv" style="width:auto;height:auto;border:none;padding:0;font-size:12px;"><button type="button" class="act-btn ghost" id="ev-rsvpclear-${sc}">Clear list</button></div></div>
+      <div class="fld full"><span>RSVP list (optional) - paste names, one per line (add age and CN / EN after commas if you know them, e.g. Ava Tan, 8, EN)</span><textarea id="ev-rsvp-${sc}" rows="5" placeholder="One child per line. Any format works, e.g.&#10;Ava Tan&#10;Ben Lee, 9, EN&#10;Chong Xiao Wen (CN)" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13px;resize:vertical;"></textarea><div style="display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap;"><input type="file" id="ev-rsvpfile-${sc}" accept=".csv,.txt,.tsv" style="width:auto;height:auto;border:none;padding:0;font-size:12px;"><button type="button" class="act-btn ghost" id="ev-rsvpclear-${sc}">Clear list</button></div></div>
       <div class="fld full"><span>Include children from</span><div class="ev-checks"><label><input type="checkbox" id="ev-cn-${sc}" checked> Chinese service</label><label><input type="checkbox" id="ev-en-${sc}" checked> English service</label></div></div>
     </div>
     <p class="ev-count" id="ev-count-${sc}"></p>
@@ -2801,10 +2803,14 @@ function parseRsvp(text){
     if(!parts.length) return;
     let name = parts[0].replace(/^\d+[.)]\s+/, "").replace(/^["']|["']$/g, "");
     if(!name || /^(name|child|child name|full name|no\.?|#)$/i.test(name)) return;
+    const svOf = x => /^\(?(cn|chi|chinese|mandarin|中文|华语|华文)\)?$/i.test(x) ? "Chinese" : /^\(?(en|eng|english|英文|英语)\)?$/i.test(x) ? "English" : "";
+    let sv = parts.slice(1).map(svOf).find(Boolean) || "";
+    const tail = name.match(/^(.*?)[\s]*[\(\[-]\s*(cn|chinese|en|english|中文|英文)\s*[\)\]]?$/i);   // "Ava Tan (CN)" or "Ava Tan - EN"
+    if(tail){ name = tail[1].trim(); sv = sv || svOf(tail[2]); }
     const ageP = parts.slice(1).find(x => /^\d{1,2}$/.test(x));
     const key = normName(name);
-    if(seen.has(key)) return; seen.add(key);
-    out.push({ name: tidyName(name), age: ageP ? parseInt(ageP, 10) : null });
+    if(!name || seen.has(key)) return; seen.add(key);
+    out.push({ name: tidyName(name), age: ageP ? parseInt(ageP, 10) : null, sv: sv });
   });
   return out;
 }
@@ -2818,7 +2824,7 @@ function eventChildren(cfg, source){
   cfg.rsvp.forEach(r => {
     const m = everyone.find(x => !used.has(x.e.ID) && (normName(x.e.ChildFullName) === normName(r.name) || nameLike(x.e.ChildFullName, r.name)));
     if(m){ used.add(m.e.ID); out.push(m); }
-    else out.push({ e: { ChildFullName: r.name, AssignedClass: "" }, age: r.age, sv: "", rsvpOnly: true });
+    else out.push({ e: { ChildFullName: r.name, AssignedClass: "" }, age: r.age, sv: r.sv || "", rsvpOnly: true });
   });
   if(cfg.mode === "both") base.forEach(x => { if(!used.has(x.e.ID)) out.push(x); });
   const byName = (a, b) => String(a.e.ChildFullName || "").trim().localeCompare(String(b.e.ChildFullName || "").trim(), undefined, { sensitivity:"base" });
@@ -2875,7 +2881,7 @@ function buildEventPrintView(cfg, source){
   let h = colgroup(mainCols).replace('<col style="width:34px"><col>', '<col style="width:34px"><col>') + "<thead>" + banner(5 + dateCols) +
     `<tr><th>No.</th><th>Name \u59d3\u540d</th><th>Age \u5e74\u9f84</th><th>Class \u73ed\u7ea7</th><th>Svc</th>${dateHead}</tr></thead><tbody>`;
   list.forEach((x, i) => {
-    h += `<tr><td>${i + 1}</td><td class="nm">${escapeHtml(x.e.ChildFullName || "")}</td><td class="ag">${x.age === null ? "" : x.age}</td><td class="cl">${x.rsvpOnly ? "RSVP" : escapeHtml(short(x.e.AssignedClass))}</td><td class="sv">${x.sv === "Chinese" ? "\u4e2d" : x.sv === "English" ? "EN" : ""}</td>${labels.cols.map(() => "<td></td>").join("")}</tr>`;
+    h += `<tr><td>${i + 1}</td><td class="nm">${escapeHtml(x.e.ChildFullName || "")}</td><td class="ag">${x.age === null ? "" : x.age}</td><td class="cl">${x.rsvpOnly ? "RSVP" : escapeHtml(short(x.e.AssignedClass))}</td><td class="sv ${x.sv === "Chinese" ? "sv-cn" : x.sv === "English" ? "sv-en" : ""}">${x.sv === "Chinese" ? "\u4e2d" : x.sv === "English" ? "EN" : ""}</td>${labels.cols.map(() => "<td></td>").join("")}</tr>`;
   });
   for(let k = 1; k <= spare; k++) h += `<tr><td>${list.length + k}</td><td class="nm"></td><td></td><td></td><td></td>${labels.cols.map(() => "<td></td>").join("")}</tr>`;
   document.getElementById("ev-table").innerHTML = h + "</tbody>";
@@ -2942,9 +2948,9 @@ function mountEventPanels(){
         const rows = t.split(/\r?\n/).filter(r => r.trim());
         if(rows.length){
           const head = rows[0].split(/[\t,;]/).map(x => x.trim().replace(/^"|"$/g, "").toLowerCase());
-          const ni = head.findIndex(h => /name/.test(h)), ai = head.findIndex(h => /^age/.test(h));
-          if(ni > 0 || (ni === 0 && head.length > 1)){
-            t = rows.slice(1).map(r => { const c = r.split(/[\t,;]/).map(x => x.trim().replace(/^"|"$/g, "")); return [c[ni], ai >= 0 ? c[ai] : ""].filter(Boolean).join(", "); }).join("\n");
+          const ni = head.findIndex(h => /name|姓名/.test(h)), ai = head.findIndex(h => /^age|年龄/.test(h)), si = head.findIndex(h => /service|language|lang|congregation|cn.?en|语|聚会/.test(h));
+          if(ni >= 0){
+            t = rows.slice(1).map(r => { const c = r.split(/[\t,;]/).map(x => x.trim().replace(/^"|"$/g, "")); return [c[ni], ai >= 0 ? c[ai] : "", si >= 0 ? c[si] : ""].filter(Boolean).join(", "); }).join("\n");
           }
         }
         document.getElementById("ev-rsvp-" + sc).value = t;
