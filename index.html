@@ -507,6 +507,7 @@ body.printing-event #event-print-view{ display:block; padding:0; }
 #ev-table th.ev-banner, #ev-visitor-table th.ev-banner{ background:#fff; border:none; border-bottom:2px solid var(--gold); text-align:left; font-size:13px; height:24px; padding:0 0 3px; }
 #ev-table td, #ev-visitor-table td{ height:var(--ev-row-h,27px); vertical-align:middle; }
 #ev-table td.nm{ text-align:left; padding-left:8px; font-size:15px; font-weight:700; line-height:1.15; }
+#ev-table td.nm .al{ font-size:9.5px; font-weight:700; color:#B3261E; line-height:1.1; max-height:24px; overflow:hidden; }
 #ev-table td.cl{ font-size:11.5px; line-height:1.1; }
 #ev-table td.ag, #ev-table td.sv{ font-weight:700; }
 #ev-table td.sv-cn{ background:#FBE3DF; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
@@ -2747,7 +2748,7 @@ function eventPanelHtml(sc){
       <label class="fld"><span>Blank rows for walk-in regulars (min 5)</span><input type="number" id="ev-spare-${sc}" min="5" max="100" value="15"></label>
       <label class="fld"><span>Visitor rows (min 10)</span><input type="number" id="ev-visitors-${sc}" min="10" max="150" value="30"></label>
       <label class="fld wide"><span>Who to list</span><select id="ev-mode-${sc}"><option value="reg">Registered children only</option><option value="both">Registered children + RSVP list</option><option value="rsvp">RSVP list only</option></select></label>
-      <div class="fld full"><span>RSVP list (optional) - paste names, one per line (add age and CN / EN after commas if you know them, e.g. Ava Tan, 8, EN)</span><textarea id="ev-rsvp-${sc}" rows="5" placeholder="One child per line. Any format works, e.g.&#10;Ava Tan&#10;Ben Lee, 9, EN&#10;Chong Xiao Wen (CN)" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13px;resize:vertical;"></textarea><div style="display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap;"><input type="file" id="ev-rsvpfile-${sc}" accept=".csv,.txt,.tsv" style="width:auto;height:auto;border:none;padding:0;font-size:12px;"><button type="button" class="act-btn ghost" id="ev-rsvpclear-${sc}">Clear list</button></div></div>
+      <div class="fld full"><span>RSVP list (optional) - paste names, one per line (a Google Form export or sheet with its header row works as-is; or a plain list, e.g. Ava Tan, 8, EN)</span><textarea id="ev-rsvp-${sc}" rows="5" placeholder="One child per line. Any format works, e.g.&#10;Ava Tan&#10;Ben Lee, 9, EN&#10;Chong Xiao Wen (CN)" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13px;resize:vertical;"></textarea><div style="display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap;"><input type="file" id="ev-rsvpfile-${sc}" accept=".csv,.txt,.tsv" style="width:auto;height:auto;border:none;padding:0;font-size:12px;"><button type="button" class="act-btn ghost" id="ev-rsvpclear-${sc}">Clear list</button></div></div>
       <div class="fld full"><span>Include children from</span><div class="ev-checks"><label><input type="checkbox" id="ev-cn-${sc}" checked> Chinese service</label><label><input type="checkbox" id="ev-en-${sc}" checked> English service</label></div></div>
     </div>
     <p class="ev-count" id="ev-count-${sc}"></p>
@@ -2796,25 +2797,63 @@ function eventRefDate(cfg){
   const d = cfg.dates[0] ? cfg.dates[0].split("-") : null;
   return d ? new Date(+d[0], +d[1] - 1, +d[2]) : new Date();
 }
+function csvRows(text, delim){
+  const rows = []; let row = [], cur = "", q = false;
+  for(let i = 0; i < text.length; i++){
+    const c = text[i];
+    if(q){ if(c === '"'){ if(text[i+1] === '"'){ cur += '"'; i++; } else q = false; } else cur += c; }
+    else if(c === '"') q = true;
+    else if(c === delim){ row.push(cur); cur = ""; }
+    else if(c === "\n"){ row.push(cur); rows.push(row); row = []; cur = ""; }
+    else if(c !== "\r") cur += c;
+  }
+  if(cur !== "" || row.length){ row.push(cur); rows.push(row); }
+  return rows.map(r => r.map(x => x.trim())).filter(r => r.some(Boolean));
+}
+function rsvpSvOf(x){ return /^\(?(cn|chi|chinese|mandarin|中文|华语|华文)\)?$/i.test(x) ? "Chinese" : /^\(?(en|eng|english|英文|英语)\)?$/i.test(x) ? "English" : ""; }
 function parseRsvp(text){
+  text = String(text || "");
+  const first = text.split(/\r?\n/)[0] || "";
+  const delim = first.indexOf("\t") >= 0 ? "\t" : (first.indexOf(",") >= 0 || first.indexOf(";") >= 0) && /name|姓名/i.test(first) ? "," : null;
   const out = [], seen = new Set();
-  String(text || "").split(/\r?\n/).forEach(line => {
+  const add = (nameIn, age, sv, extra) => {
+    let name = String(nameIn || "").replace(/^\d+[.)]\s+/, "").replace(/^["']|["']$/g, "").trim();
+    const tail = name.match(/^(.*?)[\s]*[\(\[-]\s*(cn|chinese|en|english|中文|英文)\s*[\)\]]?$/i);
+    if(tail){ name = tail[1].trim(); sv = sv || rsvpSvOf(tail[2]); }
+    if(!name || /^(name|child|child name|full name|no\.?|#)$/i.test(name)) return;
+    const key = normName(name); if(seen.has(key)) return; seen.add(key);
+    out.push(Object.assign({ name: tidyName(name), age: age, sv: sv || "" }, extra || {}));
+  };
+  // spreadsheet / Google Form export with a header row
+  if(delim){
+    const rows = csvRows(text, delim), head = rows[0].map(h => h.toLowerCase());
+    let ni = head.findIndex(h => /(child|孩子).*(name|姓名)/.test(h)); if(ni < 0) ni = head.findIndex(h => /name|姓名/.test(h));
+    if(ni >= 0){
+      const col = re => head.findIndex(h => re.test(h));
+      const ai = col(/^age|年龄/), si = col(/service|language|lang|congregation|聚会|语言/), ci = col(/newcomer|kids church child|新朋友/), li = col(/allerg|medical|过敏/), ii = col(/invited|邀请/);
+      rows.slice(1).forEach(r => {
+        const g = i => i >= 0 && r[i] ? r[i] : "";
+        const ageN = parseInt(g(ai), 10), al = g(li);
+        const cv = g(ci);
+        add(g(ni), isNaN(ageN) ? null : ageN, rsvpSvOf(g(si)) || (/chinese|中文/i.test(g(si)) ? "Chinese" : /english|英文/i.test(g(si)) ? "English" : ""), {
+          newcomer: /newcomer|新朋友/i.test(cv) && !/^\s*tow kids church/i.test(cv),
+          allergy: /^\s*(none|nil|no|n\/a|na|nope|无|没有|沒有|-)\.?\s*$/i.test(al) ? "" : al,
+          invitedBy: g(ii)
+        });
+      });
+      return out;
+    }
+  }
+  // plain list: one child per line, optional ", age, CN/EN"
+  text.split(/\r?\n/).forEach(line => {
     const parts = line.split(/[\t,;]/).map(x => x.trim()).filter(Boolean);
     if(!parts.length) return;
-    let name = parts[0].replace(/^\d+[.)]\s+/, "").replace(/^["']|["']$/g, "");
-    if(!name || /^(name|child|child name|full name|no\.?|#)$/i.test(name)) return;
-    const svOf = x => /^\(?(cn|chi|chinese|mandarin|中文|华语|华文)\)?$/i.test(x) ? "Chinese" : /^\(?(en|eng|english|英文|英语)\)?$/i.test(x) ? "English" : "";
-    let sv = parts.slice(1).map(svOf).find(Boolean) || "";
-    const tail = name.match(/^(.*?)[\s]*[\(\[-]\s*(cn|chinese|en|english|中文|英文)\s*[\)\]]?$/i);   // "Ava Tan (CN)" or "Ava Tan - EN"
-    if(tail){ name = tail[1].trim(); sv = sv || svOf(tail[2]); }
     const ageP = parts.slice(1).find(x => /^\d{1,2}$/.test(x));
-    const key = normName(name);
-    if(!name || seen.has(key)) return; seen.add(key);
-    out.push({ name: tidyName(name), age: ageP ? parseInt(ageP, 10) : null, sv: sv });
+    add(parts[0], ageP ? parseInt(ageP, 10) : null, parts.slice(1).map(rsvpSvOf).find(Boolean) || "");
   });
   return out;
 }
-function eventChildren(cfg, source){
+function eventChildrenRaw(cfg, source){
   const base = eventChildrenRegistered(cfg, source);
   if(cfg.mode === "reg" || !cfg.rsvp.length) return cfg.mode === "rsvp" && !cfg.rsvp.length ? [] : base;
   const ref = eventRefDate(cfg);
@@ -2823,11 +2862,53 @@ function eventChildren(cfg, source){
   const out = [], used = new Set();
   cfg.rsvp.forEach(r => {
     const m = everyone.find(x => !used.has(x.e.ID) && (normName(x.e.ChildFullName) === normName(r.name) || nameLike(x.e.ChildFullName, r.name)));
-    if(m){ used.add(m.e.ID); out.push(m); }
-    else out.push({ e: { ChildFullName: r.name, AssignedClass: "" }, age: r.age, sv: r.sv || "", rsvpOnly: true });
+    if(m){ used.add(m.e.ID); out.push(Object.assign({}, m, { allergy: r.allergy || "", newcomer: false })); }
+    else out.push({ e: { ChildFullName: r.name, AssignedClass: "" }, age: r.age, sv: r.sv || "", rsvpOnly: true, allergy: r.allergy || "", newcomer: !!r.newcomer });
   });
   if(cfg.mode === "both") base.forEach(x => { if(!used.has(x.e.ID)) out.push(x); });
   const byName = (a, b) => String(a.e.ChildFullName || "").trim().localeCompare(String(b.e.ChildFullName || "").trim(), undefined, { sensitivity:"base" });
+  if(cfg.sort === "class") out.sort((a, b) => (a.sv === b.sv ? 0 : !a.sv ? 1 : !b.sv ? -1 : a.sv === "Chinese" ? -1 : 1) || byName(a, b));
+  else out.sort(byName);
+  return out;
+}
+function eventDisplayName(e){
+  // English name only: drop Chinese characters when there is a Latin name next to them
+  const n = String(e.ChildFullName || "").trim();
+  const en = n.replace(/[\u3400-\u9fff\uf900-\ufaff]+/g, " ").replace(/[()\[\]]/g, " ").replace(/\s+/g, " ").trim();
+  return /[A-Za-z]/.test(en) ? en : n;
+}
+function regHealth(e){
+  const none = v => !String(v || "").trim() || /^\s*(none|nil|no|n\/a|na|nope|无|没有|沒有|-)\.?\s*$/i.test(String(v));
+  const bits = [];
+  const a = String(e.Allergy || "").toLowerCase() === "yes" || !none(e.AllergyDetail);
+  if(a) bits.push("Allergy: " + (none(e.AllergyDetail) ? "yes" : String(e.AllergyDetail).trim()));
+  const c = String(e.Condition || "").toLowerCase() === "yes" || !none(e.ConditionDetail);
+  if(c) bits.push("Medical: " + (none(e.ConditionDetail) ? "yes" : String(e.ConditionDetail).trim()));
+  return bits.join("; ");
+}
+function eventChildren(cfg, source){
+  const raw = eventChildrenRaw(cfg, source), out = [];
+  raw.forEach(x => {
+    if(x.rsvpOnly) return;
+    const h = regHealth(x.e), r = x.allergy || "";
+    x.allergy = [h, r && h.toLowerCase().indexOf(r.toLowerCase()) < 0 ? "RSVP: " + r : ""].filter(Boolean).join("; ");
+  });
+  const same = (a, b) => (a.rsvpOnly || b.rsvpOnly)
+    ? (normName(eventDisplayName(a.e)) === normName(eventDisplayName(b.e)) || nameLike(a.e.ChildFullName, b.e.ChildFullName) || nameLike(eventDisplayName(a.e), eventDisplayName(b.e)))
+    : (a.e.ID === b.e.ID || sameChild(a.e, b.e));
+  raw.forEach(x => {
+    const i = out.findIndex(y => same(x, y));
+    if(i < 0){ out.push(x); return; }
+    const y = out[i];
+    // keep one row: prefer the registered record, then fill any gaps from the other
+    const keep = (y.rsvpOnly && !x.rsvpOnly) ? x : y, drop = keep === y ? x : y;
+    if(keep.age === null || keep.age === undefined) keep.age = drop.age;
+    if(!keep.sv) keep.sv = drop.sv;
+    if(!keep.allergy) keep.allergy = drop.allergy || "";
+    keep.newcomer = !!(keep.newcomer && keep.rsvpOnly);
+    out[i] = keep;
+  });
+  const byName = (a, b) => eventDisplayName(a.e).localeCompare(eventDisplayName(b.e), undefined, { sensitivity:"base" });
   if(cfg.sort === "class") out.sort((a, b) => (a.sv === b.sv ? 0 : !a.sv ? 1 : !b.sv ? -1 : a.sv === "Chinese" ? -1 : 1) || byName(a, b));
   else out.sort(byName);
   return out;
@@ -2881,7 +2962,7 @@ function buildEventPrintView(cfg, source){
   let h = colgroup(mainCols).replace('<col style="width:34px"><col>', '<col style="width:34px"><col>') + "<thead>" + banner(5 + dateCols) +
     `<tr><th>No.</th><th>Name \u59d3\u540d</th><th>Age \u5e74\u9f84</th><th>Class \u73ed\u7ea7</th><th>Svc</th>${dateHead}</tr></thead><tbody>`;
   list.forEach((x, i) => {
-    h += `<tr><td>${i + 1}</td><td class="nm">${escapeHtml(x.e.ChildFullName || "")}</td><td class="ag">${x.age === null ? "" : x.age}</td><td class="cl">${x.rsvpOnly ? "RSVP" : escapeHtml(short(x.e.AssignedClass))}</td><td class="sv ${x.sv === "Chinese" ? "sv-cn" : x.sv === "English" ? "sv-en" : ""}">${x.sv === "Chinese" ? "\u4e2d" : x.sv === "English" ? "EN" : ""}</td>${labels.cols.map(() => "<td></td>").join("")}</tr>`;
+    h += `<tr><td>${i + 1}</td><td class="nm">${escapeHtml(eventDisplayName(x.e))}${x.allergy ? `<div class="al">&#9888; ${escapeHtml(x.allergy)}</div>` : ""}</td><td class="ag">${x.age === null ? "" : x.age}</td><td class="cl">${x.rsvpOnly ? (x.newcomer ? "Newcomer 新朋友" : "RSVP") : escapeHtml(short(x.e.AssignedClass))}</td><td class="sv ${x.sv === "Chinese" ? "sv-cn" : x.sv === "English" ? "sv-en" : ""}">${x.sv === "Chinese" ? "\u4e2d" : x.sv === "English" ? "EN" : ""}</td>${labels.cols.map(() => "<td></td>").join("")}</tr>`;
   });
   for(let k = 1; k <= spare; k++) h += `<tr><td>${list.length + k}</td><td class="nm"></td><td></td><td></td><td></td>${labels.cols.map(() => "<td></td>").join("")}</tr>`;
   document.getElementById("ev-table").innerHTML = h + "</tbody>";
@@ -2921,8 +3002,8 @@ window.addEventListener("afterprint", () => {
 function exportEventCsv(sc){
   const cfg = validateEventControls(sc); if(!cfg) return;
   const list = eventChildren(cfg, eventSource(sc) || []), labels = eventDateLabels(cfg);
-  const rows = [[cfg.name], ["Dates:", cfg.dates.join(" ; ")], ["Ages:", cfg.ageMin + "-" + cfg.ageMax], [], ["No.", "Name", "Age", "Class", "Service"].concat(labels.cols)];
-  list.forEach((x, i) => rows.push([i + 1, x.e.ChildFullName || "", x.age === null ? "" : x.age, x.e.AssignedClass || "", x.sv].concat(labels.cols.map(() => ""))));
+  const rows = [[cfg.name], ["Dates:", cfg.dates.join(" ; ")], ["Ages:", cfg.ageMin + "-" + cfg.ageMax], [], ["No.", "Name", "Age", "Class", "Service", "Newcomer", "Allergy / medical"].concat(labels.cols)];
+  list.forEach((x, i) => rows.push([i + 1, eventDisplayName(x.e), x.age === null ? "" : x.age, x.e.AssignedClass || "", x.sv, x.newcomer ? "Yes" : "", x.allergy || ""].concat(labels.cols.map(() => ""))));
   downloadCsv("Event_Attendance_" + cfg.name.replace(/[^\w\u4e00-\u9fff]+/g, "_") + "_" + cfg.dates[0] + ".csv", rows);
 }
 function mountEventPanels(){
@@ -2943,16 +3024,7 @@ function mountEventPanels(){
       const f = ev.target.files && ev.target.files[0]; if(!f) return;
       const rd = new FileReader();
       rd.onload = () => {
-        let t = String(rd.result || "");
-        // CSV with a header row: use the "name" column if there is one
-        const rows = t.split(/\r?\n/).filter(r => r.trim());
-        if(rows.length){
-          const head = rows[0].split(/[\t,;]/).map(x => x.trim().replace(/^"|"$/g, "").toLowerCase());
-          const ni = head.findIndex(h => /name|姓名/.test(h)), ai = head.findIndex(h => /^age|年龄/.test(h)), si = head.findIndex(h => /service|language|lang|congregation|cn.?en|语|聚会/.test(h));
-          if(ni >= 0){
-            t = rows.slice(1).map(r => { const c = r.split(/[\t,;]/).map(x => x.trim().replace(/^"|"$/g, "")); return [c[ni], ai >= 0 ? c[ai] : "", si >= 0 ? c[si] : ""].filter(Boolean).join(", "); }).join("\n");
-          }
-        }
+        const t = String(rd.result || "");
         document.getElementById("ev-rsvp-" + sc).value = t;
         updateEventCount(sc);
       };
