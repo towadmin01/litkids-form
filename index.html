@@ -2742,7 +2742,10 @@ function eventPanelHtml(sc){
       <label class="fld"><span>Age from</span><input type="number" id="ev-agemin-${sc}" min="0" max="18" value="6"></label>
       <label class="fld"><span>Age to</span><input type="number" id="ev-agemax-${sc}" min="0" max="18" value="12"></label>
       <label class="fld"><span>Order</span><select id="ev-sort-${sc}"><option value="name">A to Z by name</option><option value="class">By service &amp; class</option></select></label>
+      <label class="fld"><span>Blank rows for regulars</span><input type="number" id="ev-spare-${sc}" min="0" max="100" value="15"></label>
       <label class="fld"><span>Visitor rows</span><input type="number" id="ev-visitors-${sc}" min="0" max="150" value="30"></label>
+      <label class="fld wide"><span>Who to list</span><select id="ev-mode-${sc}"><option value="reg">Registered children only</option><option value="both">Registered children + RSVP list</option><option value="rsvp">RSVP list only</option></select></label>
+      <div class="fld full"><span>RSVP list (optional) - paste names, one per line (add age after a comma if known, e.g. Ava Tan, 8)</span><textarea id="ev-rsvp-${sc}" rows="5" placeholder="Paste the RSVP names here, or load a CSV / text file below" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13px;resize:vertical;"></textarea><div style="display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap;"><input type="file" id="ev-rsvpfile-${sc}" accept=".csv,.txt,.tsv" style="width:auto;height:auto;border:none;padding:0;font-size:12px;"><button type="button" class="act-btn ghost" id="ev-rsvpclear-${sc}">Clear list</button></div></div>
       <div class="fld full"><span>Include children from</span><div class="ev-checks"><label><input type="checkbox" id="ev-cn-${sc}" checked> Chinese service</label><label><input type="checkbox" id="ev-en-${sc}" checked> English service</label></div></div>
     </div>
     <p class="ev-count" id="ev-count-${sc}"></p>
@@ -2781,6 +2784,9 @@ function readEventControls(sc){
     ageMax: parseInt(g("ev-agemax").value, 10),
     sort: g("ev-sort").value,
     visitors: Math.max(0, Math.min(150, parseInt(g("ev-visitors").value, 10) || 0)),
+    spare: Math.max(0, Math.min(100, parseInt(g("ev-spare").value, 10) || 0)),
+    mode: g("ev-mode").value,
+    rsvp: parseRsvp(g("ev-rsvp").value),
     cn: g("ev-cn").checked, en: g("ev-en").checked
   };
 }
@@ -2788,7 +2794,39 @@ function eventRefDate(cfg){
   const d = cfg.dates[0] ? cfg.dates[0].split("-") : null;
   return d ? new Date(+d[0], +d[1] - 1, +d[2]) : new Date();
 }
+function parseRsvp(text){
+  const out = [], seen = new Set();
+  String(text || "").split(/\r?\n/).forEach(line => {
+    const parts = line.split(/[\t,;]/).map(x => x.trim()).filter(Boolean);
+    if(!parts.length) return;
+    let name = parts[0].replace(/^\d+[.)]\s+/, "").replace(/^["']|["']$/g, "");
+    if(!name || /^(name|child|child name|full name|no\.?|#)$/i.test(name)) return;
+    const ageP = parts.slice(1).find(x => /^\d{1,2}$/.test(x));
+    const key = normName(name);
+    if(seen.has(key)) return; seen.add(key);
+    out.push({ name: tidyName(name), age: ageP ? parseInt(ageP, 10) : null });
+  });
+  return out;
+}
 function eventChildren(cfg, source){
+  const base = eventChildrenRegistered(cfg, source);
+  if(cfg.mode === "reg" || !cfg.rsvp.length) return cfg.mode === "rsvp" && !cfg.rsvp.length ? [] : base;
+  const ref = eventRefDate(cfg);
+  // all registered kids (ignoring age/service filters) so an RSVP name can still be matched to its record
+  const everyone = (source || []).map(e => ({ e: e, age: eventAgeOn(e, ref), sv: eventServiceOf(e) }));
+  const out = [], used = new Set();
+  cfg.rsvp.forEach(r => {
+    const m = everyone.find(x => !used.has(x.e.ID) && (normName(x.e.ChildFullName) === normName(r.name) || nameLike(x.e.ChildFullName, r.name)));
+    if(m){ used.add(m.e.ID); out.push(m); }
+    else out.push({ e: { ChildFullName: r.name, AssignedClass: "" }, age: r.age, sv: "", rsvpOnly: true });
+  });
+  if(cfg.mode === "both") base.forEach(x => { if(!used.has(x.e.ID)) out.push(x); });
+  const byName = (a, b) => String(a.e.ChildFullName || "").trim().localeCompare(String(b.e.ChildFullName || "").trim(), undefined, { sensitivity:"base" });
+  if(cfg.sort === "class") out.sort((a, b) => (a.sv === b.sv ? 0 : !a.sv ? 1 : !b.sv ? -1 : a.sv === "Chinese" ? -1 : 1) || byName(a, b));
+  else out.sort(byName);
+  return out;
+}
+function eventChildrenRegistered(cfg, source){
   const ref = eventRefDate(cfg);
   const classOrder = c => { const all = CLASS_DEFINITIONS.Chinese.concat(CLASS_DEFINITIONS.English); const i = all.findIndex(x => x.name === c); return i < 0 ? 99 : i; };
   const list = source.filter(e => {
@@ -2813,7 +2851,7 @@ function updateEventCount(sc){
   const list = eventChildren(cfg, eventSource(sc) || []);
   const cn = list.filter(x => x.sv === "Chinese").length, en = list.filter(x => x.sv === "English").length;
   const fmt = d => d.split("-").reverse().join("/");
-  el.textContent = list.length + " children will be listed (" + en + " English, " + cn + " Chinese" + (list.length - cn - en ? ", " + (list.length - cn - en) + " no service" : "") + ") - ages " + cfg.ageMin + " to " + cfg.ageMax + " as at " + fmt(cfg.dates[0]) + (sc === "coord" ? ". Only children in your classes are included." : ".");
+  el.textContent = list.length + " children will be listed (" + en + " English, " + cn + " Chinese" + (list.length - cn - en ? ", " + (list.length - cn - en) + " not matched to a registered child / no service" : "") + ") - ages " + cfg.ageMin + " to " + cfg.ageMax + " as at " + fmt(cfg.dates[0]) + (sc === "coord" ? ". Only children in your classes are included." : ".");
 }
 function eventDateLabels(cfg){
   const fmtLong = iso => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"long" }); };
@@ -2828,7 +2866,7 @@ function buildEventPrintView(cfg, source){
   document.getElementById("ev-title").textContent = cfg.name;
   document.getElementById("ev-dates").textContent = labels.long.replace(/&amp;/g, "&");
   document.getElementById("ev-note").textContent = "Ages " + cfg.ageMin + " to " + cfg.ageMax + " \u00b7 " + [cfg.en ? "English" : "", cfg.cn ? "\u4e2d\u6587 Chinese" : ""].filter(Boolean).join(" + ") + " \u00b7 " + list.length + " children listed";
-  const dateCols = labels.cols.length, spare = 5;
+  const dateCols = labels.cols.length, spare = cfg.spare;
   const colgroup = (mid) => `<colgroup><col style="width:34px">${mid}${labels.cols.map(() => '<col style="width:64px">').join("")}</colgroup>`;
   const dateHead = labels.cols.map(c => `<th>${c}</th>`).join("");
   const banner = n => `<tr><th class="ev-banner" colspan="${n}">${escapeHtml(cfg.name)} &middot; ${escapeHtml(labels.cols.join(", "))}/${cfg.dates[0].slice(0, 4)}</th></tr>`;
@@ -2837,7 +2875,7 @@ function buildEventPrintView(cfg, source){
   let h = colgroup(mainCols).replace('<col style="width:34px"><col>', '<col style="width:34px"><col>') + "<thead>" + banner(5 + dateCols) +
     `<tr><th>No.</th><th>Name \u59d3\u540d</th><th>Age \u5e74\u9f84</th><th>Class \u73ed\u7ea7</th><th>Svc</th>${dateHead}</tr></thead><tbody>`;
   list.forEach((x, i) => {
-    h += `<tr><td>${i + 1}</td><td class="nm">${escapeHtml(x.e.ChildFullName || "")}</td><td class="ag">${x.age === null ? "" : x.age}</td><td class="cl">${escapeHtml(short(x.e.AssignedClass))}</td><td class="sv">${x.sv === "Chinese" ? "\u4e2d" : x.sv === "English" ? "EN" : ""}</td>${labels.cols.map(() => "<td></td>").join("")}</tr>`;
+    h += `<tr><td>${i + 1}</td><td class="nm">${escapeHtml(x.e.ChildFullName || "")}</td><td class="ag">${x.age === null ? "" : x.age}</td><td class="cl">${x.rsvpOnly ? "RSVP" : escapeHtml(short(x.e.AssignedClass))}</td><td class="sv">${x.sv === "Chinese" ? "\u4e2d" : x.sv === "English" ? "EN" : ""}</td>${labels.cols.map(() => "<td></td>").join("")}</tr>`;
   });
   for(let k = 1; k <= spare; k++) h += `<tr><td>${list.length + k}</td><td class="nm"></td><td></td><td></td><td></td>${labels.cols.map(() => "<td></td>").join("")}</tr>`;
   document.getElementById("ev-table").innerHTML = h + "</tbody>";
@@ -2894,6 +2932,26 @@ function mountEventPanels(){
     host.addEventListener("input", () => updateEventCount(sc));
     host.addEventListener("change", () => updateEventCount(sc));
     document.getElementById("ev-print-" + sc).addEventListener("click", () => printEventSheet(sc));
+    document.getElementById("ev-rsvpclear-" + sc).addEventListener("click", () => { document.getElementById("ev-rsvp-" + sc).value = ""; document.getElementById("ev-rsvpfile-" + sc).value = ""; updateEventCount(sc); });
+    document.getElementById("ev-rsvpfile-" + sc).addEventListener("change", ev => {
+      const f = ev.target.files && ev.target.files[0]; if(!f) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        let t = String(rd.result || "");
+        // CSV with a header row: use the "name" column if there is one
+        const rows = t.split(/\r?\n/).filter(r => r.trim());
+        if(rows.length){
+          const head = rows[0].split(/[\t,;]/).map(x => x.trim().replace(/^"|"$/g, "").toLowerCase());
+          const ni = head.findIndex(h => /name/.test(h)), ai = head.findIndex(h => /^age/.test(h));
+          if(ni > 0 || (ni === 0 && head.length > 1)){
+            t = rows.slice(1).map(r => { const c = r.split(/[\t,;]/).map(x => x.trim().replace(/^"|"$/g, "")); return [c[ni], ai >= 0 ? c[ai] : ""].filter(Boolean).join(", "); }).join("\n");
+          }
+        }
+        document.getElementById("ev-rsvp-" + sc).value = t;
+        updateEventCount(sc);
+      };
+      rd.readAsText(f);
+    });
     document.getElementById("ev-csv-" + sc).addEventListener("click", () => exportEventCsv(sc));
   });
 }
