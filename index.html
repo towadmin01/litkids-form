@@ -485,6 +485,7 @@
   .dd{ display:block !important; break-inside:avoid; }
   .svc-card{ break-inside:avoid; }
   body.printing-attendance > *:not(#attendance-print-view){ display:none !important; }
+  body.printing-event > *:not(#event-print-view){ display:none !important; }
   /* background-clip:text gradients often don't render when printing (browsers frequently
      skip CSS backgrounds unless "print backgrounds" is explicitly on) - fall back to a
      solid color so the LitKids wordmark and verse text stay visible in print/PDF output. */
@@ -496,6 +497,26 @@
   .jesus-said, .verse-ref{ background:none !important; -webkit-text-fill-color:#a18845 !important; color:#a18845 !important; }
   .verse-quote{ background:none !important; -webkit-text-fill-color:#5b4636 !important; color:#5b4636 !important; }
 }
+#event-print-view{ display:none; }
+body.printing-event #event-print-view{ display:block; padding:0; }
+#ev-header-clone-slot{ margin-bottom:6px; zoom:.62; }
+#ev-header-clone-slot .lang-toggle{ display:none; }
+#ev-table, #ev-visitor-table{ width:100%; border-collapse:collapse; table-layout:fixed; font-size:13px; }
+#ev-table th, #ev-table td, #ev-visitor-table th, #ev-visitor-table td{ border:1.2px solid #555; padding:1px 5px; text-align:center; overflow:hidden; }
+#ev-table th, #ev-visitor-table th{ background:#EDE6DA; font-size:12px; font-weight:800; height:30px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+#ev-table th.ev-banner, #ev-visitor-table th.ev-banner{ background:#fff; border:none; border-bottom:2px solid var(--gold); text-align:left; font-size:13px; height:24px; padding:0 0 3px; }
+#ev-table td, #ev-visitor-table td{ height:var(--ev-row-h,27px); vertical-align:middle; }
+#ev-table td.nm{ text-align:left; padding-left:8px; font-size:15px; font-weight:700; line-height:1.15; }
+#ev-table td.cl{ font-size:11.5px; line-height:1.1; }
+#ev-table td.ag, #ev-table td.sv{ font-weight:700; }
+#ev-table tr, #ev-visitor-table tr{ break-inside:avoid; page-break-inside:avoid; }
+#ev-visitor-wrap{ break-before:page; page-break-before:always; }
+.ev-vis-title{ font-size:20px; font-weight:800; color:var(--coral-dark); margin:0 0 8px; }
+.event-panel h4{ margin:0 0 10px; }
+.event-panel .ev-checks{ display:flex; gap:16px; align-items:center; height:38px; font-size:13px; }
+.event-panel .ev-checks label{ display:flex; gap:6px; align-items:center; margin:0; cursor:pointer; }
+.event-panel .ev-checks input{ width:auto; height:auto; margin:0; }
+.event-panel .ev-count{ margin:10px 0 0; font-size:12.5px; color:var(--ink-soft); }
 #attendance-print-view{ display:none; }
 body.printing-attendance #attendance-print-view{ display:block; padding:0; }
 #att-header-clone-slot{ margin-bottom:6px; zoom:.62; }
@@ -876,8 +897,9 @@ body.printing-attendance #attendance-print-view{ display:block; padding:0; }
         </div>
         <div class="sec-body">
           <div>
-            <div class="att-grid"><label class="fld"><span>Service</span><select id="att-congregation-admin"><option value="Chinese">Chinese (Saturdays)</option><option value="English">English (Sundays)</option></select></label><label class="fld wide"><span>Class</span><select id="att-class-admin"></select></label><label class="fld"><span>Quarter</span><select id="att-quarter-admin"><option value="">Custom range</option><option value="1">Q1 (Jan-Mar)</option><option value="2">Q2 (Apr-Jun)</option><option value="3">Q3 (Jul-Sep)</option><option value="4">Q4 (Oct-Dec)</option></select></label><label class="fld"><span>From</span><select id="att-month-from-admin"></select></label><label class="fld"><span>To</span><select id="att-month-to-admin"></select></label><label class="fld"><span>Year</span><input type="number" id="att-year-admin" placeholder="Year"></label></div>
+            <div class="att-grid"><label class="fld"><span>Service</span><select id="att-congregation-admin"><option value="Chinese">Chinese (Saturdays)</option><option value="English">English (Sundays)</option><option value="Combined">Combined / special event (Easter, Christmas...)</option></select></label><label class="fld wide"><span>Class</span><select id="att-class-admin"></select></label><label class="fld"><span>Quarter</span><select id="att-quarter-admin"><option value="">Custom range</option><option value="1">Q1 (Jan-Mar)</option><option value="2">Q2 (Apr-Jun)</option><option value="3">Q3 (Jul-Sep)</option><option value="4">Q4 (Oct-Dec)</option></select></label><label class="fld"><span>From</span><select id="att-month-from-admin"></select></label><label class="fld"><span>To</span><select id="att-month-to-admin"></select></label><label class="fld"><span>Year</span><input type="number" id="att-year-admin" placeholder="Year"></label></div>
             <div class="att-actions"><button type="button" class="act-btn" id="att-export-admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg> Download CSV</button><button type="button" class="act-btn primary" id="att-print-admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="9" rx="2"/><path d="M7 14h10v7H7z"/></svg> Print Attendance Sheet</button></div>
+            <div class="subcard event-panel" id="event-panel-admin" style="margin-top:18px;"></div>
           </div></div>
       </div>
       <div class="sec" data-sec="archive" id="sec-archive">
@@ -934,6 +956,7 @@ body.printing-attendance #attendance-print-view{ display:block; padding:0; }
             <div class="att-grid"><label class="fld full"><span>Class</span><select id="att-class-coord"></select></label><label class="fld"><span>Quarter</span><select id="att-quarter-coord"><option value="">Custom range</option><option value="1">Q1 (Jan-Mar)</option><option value="2">Q2 (Apr-Jun)</option><option value="3">Q3 (Jul-Sep)</option><option value="4">Q4 (Oct-Dec)</option></select></label><label class="fld"><span>From</span><select id="att-month-from-coord"></select></label><label class="fld"><span>To</span><select id="att-month-to-coord"></select></label><label class="fld"><span>Year</span><input type="number" id="att-year-coord" placeholder="Year"></label></div>
             <div class="att-actions"><button type="button" class="act-btn" id="att-export-coord"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg> Download CSV</button><button type="button" class="act-btn primary" id="att-print-coord"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="9" rx="2"/><path d="M7 14h10v7H7z"/></svg> Print Attendance Sheet</button></div>
           </div>
+          <div class="subcard event-panel" id="event-panel-coord" style="margin-top:18px;"></div>
         </div>
       </div>
     </div>
@@ -2709,6 +2732,203 @@ document.getElementById("att-print-coord").addEventListener("click", ()=>{
   printAttendanceSheet(congregation, className, fromMonth, toMonth, year, coordinatorEntries);
 });
 
+// ===================== Special event attendance (Easter / Christmas / combined services) =====================
+function eventPanelHtml(sc){
+  const dateFld = n => `<label class="fld"><span>Date ${n}${n===1?" *":""}</span><input type="date" id="ev-date${n}-${sc}"></label>`;
+  return `<h4>Special event attendance <span style="font-weight:500;color:var(--ink-soft);font-size:12px;">&nbsp;e.g. Easter or Christmas combined service &middot; 6-12 yrs, Chinese + English</span></h4>
+    <div class="att-grid">
+      <label class="fld full"><span>Name of service *</span><input type="text" id="ev-name-${sc}" list="ev-names" placeholder="e.g. Christmas Service" autocomplete="off"></label>
+      ${dateFld(1)}${dateFld(2)}${dateFld(3)}${dateFld(4)}
+      <label class="fld"><span>Age from</span><input type="number" id="ev-agemin-${sc}" min="0" max="18" value="6"></label>
+      <label class="fld"><span>Age to</span><input type="number" id="ev-agemax-${sc}" min="0" max="18" value="12"></label>
+      <label class="fld"><span>Order</span><select id="ev-sort-${sc}"><option value="name">A to Z by name</option><option value="class">By service &amp; class</option></select></label>
+      <label class="fld"><span>Visitor rows</span><input type="number" id="ev-visitors-${sc}" min="0" max="150" value="30"></label>
+      <div class="fld full"><span>Include children from</span><div class="ev-checks"><label><input type="checkbox" id="ev-cn-${sc}" checked> Chinese service</label><label><input type="checkbox" id="ev-en-${sc}" checked> English service</label></div></div>
+    </div>
+    <p class="ev-count" id="ev-count-${sc}"></p>
+    <div class="att-actions">
+      <button type="button" class="act-btn" id="ev-csv-${sc}" title="Download CSV">${ICON_DOWNLOAD_SVG} Download CSV</button>
+      <button type="button" class="act-btn primary" id="ev-print-${sc}">${ICON_PRINT_SVG} Print Event Attendance</button>
+    </div>`;
+}
+const ICON_DOWNLOAD_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>';
+const ICON_PRINT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="9" rx="2"/><path d="M7 14h10v7H7z"/></svg>';
+
+function eventAgeOn(e, ref){
+  const m = String(e.ChildDob || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m){
+    let months = (ref.getFullYear() - (+m[1])) * 12 + (ref.getMonth() - (+m[2] - 1));
+    if(ref.getDate() < (+m[3])) months -= 1;
+    return Math.max(0, Math.floor(months / 12));
+  }
+  const a = parseFloat(e.ChildAge);
+  return isNaN(a) ? null : Math.floor(a);
+}
+function eventServiceOf(e){
+  if(e.Service === "Chinese" || e.Service === "English") return e.Service;
+  const c = e.AssignedClass || "";
+  if(CLASS_DEFINITIONS.Chinese.some(x => x.name === c)) return "Chinese";
+  if(CLASS_DEFINITIONS.English.some(x => x.name === c)) return "English";
+  return "";
+}
+function readEventControls(sc){
+  const g = id => document.getElementById(id + "-" + sc);
+  const dates = [1,2,3,4].map(n => g("ev-date" + n).value).filter(Boolean).sort();
+  return {
+    name: (g("ev-name").value || "").trim(),
+    dates: dates,
+    ageMin: parseInt(g("ev-agemin").value, 10),
+    ageMax: parseInt(g("ev-agemax").value, 10),
+    sort: g("ev-sort").value,
+    visitors: Math.max(0, Math.min(150, parseInt(g("ev-visitors").value, 10) || 0)),
+    cn: g("ev-cn").checked, en: g("ev-en").checked
+  };
+}
+function eventRefDate(cfg){
+  const d = cfg.dates[0] ? cfg.dates[0].split("-") : null;
+  return d ? new Date(+d[0], +d[1] - 1, +d[2]) : new Date();
+}
+function eventChildren(cfg, source){
+  const ref = eventRefDate(cfg);
+  const classOrder = c => { const all = CLASS_DEFINITIONS.Chinese.concat(CLASS_DEFINITIONS.English); const i = all.findIndex(x => x.name === c); return i < 0 ? 99 : i; };
+  const list = source.filter(e => {
+    const sv = eventServiceOf(e);
+    if(sv === "Chinese" && !cfg.cn) return false;
+    if(sv === "English" && !cfg.en) return false;
+    const age = eventAgeOn(e, ref);
+    if(age !== null && (age < cfg.ageMin || age > cfg.ageMax)) return false;   // unknown ages stay on the list
+    return true;
+  }).map(e => ({ e: e, age: eventAgeOn(e, ref), sv: eventServiceOf(e) }));
+  const byName = (a, b) => String(a.e.ChildFullName || "").trim().localeCompare(String(b.e.ChildFullName || "").trim(), undefined, { sensitivity:"base" });
+  list.sort(cfg.sort === "class"
+    ? (a, b) => (a.sv === b.sv ? 0 : a.sv === "Chinese" ? -1 : 1) || (classOrder(a.e.AssignedClass) - classOrder(b.e.AssignedClass)) || byName(a, b)
+    : byName);
+  return list;
+}
+function eventSource(sc){ return sc === "admin" ? allEntries : coordinatorEntries; }
+function updateEventCount(sc){
+  const cfg = readEventControls(sc), el = document.getElementById("ev-count-" + sc);
+  if(!el) return;
+  if(!cfg.dates.length || isNaN(cfg.ageMin) || isNaN(cfg.ageMax)){ el.textContent = "Choose at least the first date to see how many children will be listed."; return; }
+  const list = eventChildren(cfg, eventSource(sc) || []);
+  const cn = list.filter(x => x.sv === "Chinese").length, en = list.filter(x => x.sv === "English").length;
+  const fmt = d => d.split("-").reverse().join("/");
+  el.textContent = list.length + " children will be listed (" + en + " English, " + cn + " Chinese" + (list.length - cn - en ? ", " + (list.length - cn - en) + " no service" : "") + ") - ages " + cfg.ageMin + " to " + cfg.ageMax + " as at " + fmt(cfg.dates[0]) + (sc === "coord" ? ". Only children in your classes are included." : ".");
+}
+function eventDateLabels(cfg){
+  const fmtLong = iso => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"long" }); };
+  return { cols: cfg.dates.map(iso => iso.split("-").reverse().slice(0, 2).join("/")), long: cfg.dates.map(fmtLong).join("  &  ") };
+}
+function buildEventPrintView(cfg, source){
+  const realHeader = document.querySelector("header.top"), slot = document.getElementById("ev-header-clone-slot");
+  slot.innerHTML = "";
+  if(realHeader){ const c = realHeader.cloneNode(true); c.removeAttribute("id"); slot.appendChild(c); }
+  const labels = eventDateLabels(cfg), list = eventChildren(cfg, source);
+  document.getElementById("ev-year").textContent = cfg.dates[0].slice(0, 4);
+  document.getElementById("ev-title").textContent = cfg.name;
+  document.getElementById("ev-dates").textContent = labels.long.replace(/&amp;/g, "&");
+  document.getElementById("ev-note").textContent = "Ages " + cfg.ageMin + " to " + cfg.ageMax + " \u00b7 " + [cfg.en ? "English" : "", cfg.cn ? "\u4e2d\u6587 Chinese" : ""].filter(Boolean).join(" + ") + " \u00b7 " + list.length + " children listed";
+  const dateCols = labels.cols.length, spare = 5;
+  const colgroup = (mid) => `<colgroup><col style="width:34px">${mid}${labels.cols.map(() => '<col style="width:64px">').join("")}</colgroup>`;
+  const dateHead = labels.cols.map(c => `<th>${c}</th>`).join("");
+  const banner = n => `<tr><th class="ev-banner" colspan="${n}">${escapeHtml(cfg.name)} &middot; ${escapeHtml(labels.cols.join(", "))}/${cfg.dates[0].slice(0, 4)}</th></tr>`;
+  const short = c => String(c || "").replace(/[\u4e00-\u9fff]+/g, "").replace(/\s+/g, " ").trim();
+  const mainCols = '<col><col style="width:40px"><col style="width:96px"><col style="width:40px">';
+  let h = colgroup(mainCols).replace('<col style="width:34px"><col>', '<col style="width:34px"><col>') + "<thead>" + banner(5 + dateCols) +
+    `<tr><th>No.</th><th>Name \u59d3\u540d</th><th>Age \u5e74\u9f84</th><th>Class \u73ed\u7ea7</th><th>Svc</th>${dateHead}</tr></thead><tbody>`;
+  list.forEach((x, i) => {
+    h += `<tr><td>${i + 1}</td><td class="nm">${escapeHtml(x.e.ChildFullName || "")}</td><td class="ag">${x.age === null ? "" : x.age}</td><td class="cl">${escapeHtml(short(x.e.AssignedClass))}</td><td class="sv">${x.sv === "Chinese" ? "\u4e2d" : x.sv === "English" ? "EN" : ""}</td>${labels.cols.map(() => "<td></td>").join("")}</tr>`;
+  });
+  for(let k = 1; k <= spare; k++) h += `<tr><td>${list.length + k}</td><td class="nm"></td><td></td><td></td><td></td>${labels.cols.map(() => "<td></td>").join("")}</tr>`;
+  document.getElementById("ev-table").innerHTML = h + "</tbody>";
+  // visitors on their own page(s) - easier to run a separate sign-in desk
+  const wrap = document.getElementById("ev-visitor-wrap");
+  wrap.style.display = cfg.visitors > 0 ? "" : "none";
+  let v = colgroup('<col><col style="width:40px"><col style="width:150px">') + "<thead>" + banner(4 + dateCols) +
+    `<tr><th>No.</th><th>Visitor name \u6765\u5bbe\u59d3\u540d</th><th>Age \u5e74\u9f84</th><th>Parent contact \u5bb6\u957f\u7535\u8bdd</th>${dateHead}</tr></thead><tbody>`;
+  for(let i = 1; i <= cfg.visitors; i++) v += `<tr><td>${i}</td><td></td><td></td><td></td>${labels.cols.map(() => "<td></td>").join("")}</tr>`;
+  document.getElementById("ev-visitor-table").innerHTML = v + "</tbody>";
+  let vt = document.getElementById("ev-vis-title");
+  if(!vt){ vt = document.createElement("p"); vt.id = "ev-vis-title"; vt.className = "ev-vis-title"; wrap.insertBefore(vt, wrap.firstChild); }
+  vt.textContent = "For Visitors \u6765\u5bbe\u767b\u8bb0  -  " + cfg.name;
+}
+function validateEventControls(sc){
+  const cfg = readEventControls(sc);
+  if(!cfg.name){ showToast("Please type the name of the service", "err"); return null; }
+  if(!cfg.dates.length){ showToast("Please choose at least the first date", "err"); return null; }
+  if(isNaN(cfg.ageMin) || isNaN(cfg.ageMax) || cfg.ageMin > cfg.ageMax){ showToast("Please check the age range", "err"); return null; }
+  if(!cfg.cn && !cfg.en){ showToast("Tick at least one service", "err"); return null; }
+  return cfg;
+}
+function printEventSheet(sc){
+  const cfg = validateEventControls(sc); if(!cfg) return;
+  buildEventPrintView(cfg, eventSource(sc) || []);
+  const st = document.createElement("style");
+  st.id = "event-portrait-style";
+  st.textContent = "@media print { @page { size: A4 portrait; margin: 10mm; } }";
+  document.head.appendChild(st);
+  document.body.classList.add("printing-event");
+  window.print();
+}
+window.addEventListener("afterprint", () => {
+  document.body.classList.remove("printing-event");
+  const st = document.getElementById("event-portrait-style"); if(st) st.remove();
+});
+function exportEventCsv(sc){
+  const cfg = validateEventControls(sc); if(!cfg) return;
+  const list = eventChildren(cfg, eventSource(sc) || []), labels = eventDateLabels(cfg);
+  const rows = [[cfg.name], ["Dates:", cfg.dates.join(" ; ")], ["Ages:", cfg.ageMin + "-" + cfg.ageMax], [], ["No.", "Name", "Age", "Class", "Service"].concat(labels.cols)];
+  list.forEach((x, i) => rows.push([i + 1, x.e.ChildFullName || "", x.age === null ? "" : x.age, x.e.AssignedClass || "", x.sv].concat(labels.cols.map(() => ""))));
+  downloadCsv("Event_Attendance_" + cfg.name.replace(/[^\w\u4e00-\u9fff]+/g, "_") + "_" + cfg.dates[0] + ".csv", rows);
+}
+function mountEventPanels(){
+  if(!document.getElementById("ev-names")){
+    const dl = document.createElement("datalist"); dl.id = "ev-names";
+    ["Easter Service \u590d\u6d3b\u8282\u5d07\u62dc", "Christmas Service \u5723\u8bde\u5d07\u62dc", "Combined LitKids Service \u8054\u5408\u513f\u7ae5\u5d07\u62dc"].forEach(v => { const o = document.createElement("option"); o.value = v; dl.appendChild(o); });
+    document.body.appendChild(dl);
+  }
+  ["admin", "coord"].forEach(sc => {
+    const host = document.getElementById("event-panel-" + sc);
+    if(!host) return;
+    host.innerHTML = eventPanelHtml(sc);
+    host.addEventListener("input", () => updateEventCount(sc));
+    host.addEventListener("change", () => updateEventCount(sc));
+    document.getElementById("ev-print-" + sc).addEventListener("click", () => printEventSheet(sc));
+    document.getElementById("ev-csv-" + sc).addEventListener("click", () => exportEventCsv(sc));
+  });
+}
+function setupEventMode(){
+  // admin: "Combined / special event" in the Service dropdown; coordinator: a Sheet type dropdown
+  const apply = (sc, special) => {
+    const panel = document.getElementById("event-panel-" + sc);
+    const actions = document.getElementById("att-print-" + sc).parentElement, grid = actions.previousElementSibling;
+    actions.style.display = special ? "none" : "";
+    if(sc === "admin"){
+      grid.querySelectorAll(".fld").forEach(f => { if(!f.querySelector("#att-congregation-admin")) f.style.display = special ? "none" : ""; });
+    } else {
+      grid.style.display = special ? "none" : "";
+    }
+    panel.style.display = special ? "" : "none";
+    if(special) updateEventCount(sc);
+  };
+  const adminSel = document.getElementById("att-congregation-admin");
+  adminSel.addEventListener("change", () => apply("admin", adminSel.value === "Combined"));
+  apply("admin", adminSel.value === "Combined");
+  const cPanel = document.getElementById("event-panel-coord");
+  const cGrid = document.getElementById("att-class-coord").closest(".att-grid");
+  const cTitle = cGrid.parentNode.querySelector("h4");
+  const wrap = document.createElement("div");
+  wrap.className = "att-grid"; wrap.style.marginBottom = "12px";
+  wrap.innerHTML = '<label class="fld full"><span>Sheet type</span><select id="att-type-coord"><option value="regular">Regular class attendance</option><option value="event">Combined / special event (Easter, Christmas...)</option></select></label>';
+  cGrid.parentNode.insertBefore(wrap, cGrid);
+  const tSel = wrap.querySelector("select");
+  tSel.addEventListener("change", () => apply("coord", tSel.value === "event"));
+  if(cTitle) cTitle.textContent = "Attendance Sheets";
+  apply("coord", false);
+}
+mountEventPanels();
+setupEventMode();
+
 function getFilteredSortedEntries(){
   const nameQ = (document.getElementById("filter-name").value || "").trim().toLowerCase();
   const ageMin = document.getElementById("filter-age-min").value;
@@ -2994,6 +3214,21 @@ document.getElementById("print-report").addEventListener("click", ()=>{
   <table id="att-print-table"></table>
   <p class="att-visitor-heading" id="att-visitor-heading">For Visitors</p>
   <table id="att-visitor-table"></table>
+</div>
+<div id="event-print-view">
+  <div id="ev-header-clone-slot"></div>
+  <div class="att-title">
+    <div class="att-year" id="ev-year"></div>
+    <div class="att-text">
+      <h2 id="ev-title"></h2>
+      <p id="ev-dates"></p>
+      <p class="att-agenote" id="ev-note"></p>
+    </div>
+  </div>
+  <table id="ev-table"></table>
+  <div id="ev-visitor-wrap">
+    <table id="ev-visitor-table"></table>
+  </div>
 </div>
 </body>
 </html>
