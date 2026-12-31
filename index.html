@@ -291,11 +291,31 @@
   .kid-link:hover{color:var(--coral-dark);text-decoration-style:solid;}
   #profile-modal{position:fixed;inset:0;background:rgba(40,30,25,.6);z-index:1090;display:none;align-items:center;justify-content:center;padding:14px;}
   #profile-modal.open{display:flex;}
-  .prof-dialog{background:#fff;border-radius:14px;width:min(860px,100%);max-height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 14px 50px rgba(0,0,0,.35);}
+  .prof-dialog{background:#fff;border-radius:14px;width:min(780px,100%);max-height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 14px 50px rgba(0,0,0,.35);}
   .prof-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--cream);}
   .prof-bar h3{margin:0;font-size:16px;color:var(--coral-dark);flex:1;min-width:150px;}
   .prof-bar h3 small{display:block;font-size:11.5px;font-weight:600;color:var(--ink-soft);margin-top:2px;}
-  .prof-body{overflow:auto;padding:6px 18px 18px;}
+  .prof-body{overflow:auto;padding:14px 18px 18px;background:var(--cream);}
+  .prof-body .card{margin-bottom:14px;}
+  .prof-body .pzh{font-weight:500;font-size:.86em;color:var(--ink-soft);margin-left:3px;}
+  .prof-body .pzh-h{font-weight:500;opacity:.85;margin-left:6px;}
+  .prof-body .pv{padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#FAF7F2;font-size:14px;font-family:'Poppins',sans-serif;color:#141414;min-height:38px;word-break:break-word;white-space:pre-wrap;}
+  .prof-body .pv.empty{color:#B9AEA2;}
+  .prof-body .pf + .pf{margin-top:0;}
+  .prof-body .pf.changed input[type=text],.prof-body .pf.changed input[type=date],.prof-body .pf.changed input[type=tel],.prof-body .pf.changed input[type=email],.prof-body .pf.changed textarea{border-color:var(--coral);background:#FFF8ED;}
+  .prof-body .radio-row input[disabled]{opacity:1;}
+  .prof-body .pnote{font-size:12.5px;color:var(--ink-soft);margin:0 0 6px;}
+  .pf-row3{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:0 12px;}
+  @media (max-width:640px){.pf-row3{grid-template-columns:1fr;}}
+  .prof-hero{background:#fff;border:1px solid var(--line);border-left:6px solid var(--coral);border-radius:12px;padding:12px 16px;margin-bottom:14px;}
+  .prof-hero-name{font-family:'Poppins',sans-serif;font-size:20px;font-weight:700;color:#141414;}
+  .prof-hero-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+  .pchip{display:inline-block;padding:2px 10px;border-radius:999px;background:#F3EDE4;border:1px solid var(--line);font-size:11.5px;font-weight:700;color:#5A4E45;}
+  .pchip.svc-chinese{background:#FBE3DF;border-color:#F2BDB5;color:#9C2F22;}
+  .pchip.svc-english{background:#DCEBF8;border-color:#B5D2EC;color:#1F5A8F;}
+  .pchip.warn{background:#FFF1D6;border-color:#F0D49A;color:#8A5A00;}
+  .pchip.on{background:#E4F4E6;border-color:#B8DDBD;color:#1E6B2E;}
+  .pchip.off{background:#EEE;color:#777;}
   .prof-sec{margin-top:16px;}
   .prof-sec h4{margin:0 0 8px;font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-soft);border-bottom:2px solid var(--gold);padding-bottom:4px;}
   .prof-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;}
@@ -1216,10 +1236,28 @@ function renderChildProfile(){
   document.getElementById("prof-note").textContent = ed
     ? "Changed boxes are highlighted. Class and Active/Inactive are changed in the table. Names and details are tidied to sentence case automatically."
     : "Class, Active/Inactive and Archive are managed from the table. Press Edit to change any detail below.";
-  const health = [];
-  if(String(e.Allergy).toLowerCase() === "yes") health.push("Allergy: " + (e.AllergyDetail || "yes"));
-  if(String(e.Condition).toLowerCase() === "yes") health.push("Medical: " + (e.ConditionDetail || "yes"));
-  if(String(e.Medication).toLowerCase() === "yes") health.push("Medication: " + (e.MedicationDetail || "yes"));
+
+  // ---- little builders that mirror the look of the registration form ----
+  let uid = 0;
+  const lab = (en, zh, first) => `<label${first ? ' class="first"' : ""}>${en}${zh ? ` <span class="pzh">${zh}</span>` : ""}</label>`;
+  const box = v => `<div class="pv${v ? "" : " empty"}">${v ? escapeHtml(v) : "-"}</div>`;
+  const text = (key, en, zh, o) => {
+    o = o || {}; const v = profVal(e, key);
+    const input = !ed ? box(v)
+      : o.area ? `<textarea data-key="${key}">${escapeHtml(v)}</textarea>`
+      : (o.date && (!v || /^\d{4}-\d{2}-\d{2}$/.test(v))) ? `<input type="date" data-key="${key}" value="${escapeHtml(v)}">`
+      : `<input type="${o.tel ? "tel" : o.email ? "email" : "text"}" data-key="${key}" value="${escapeHtml(v)}">`;
+    return `<div class="pf">${en ? lab(en, zh, o.first) : ""}${input}</div>`;
+  };
+  const radios = (key, en, zh, opts, o) => {
+    o = o || {}; const v = profVal(e, key), name = "pf" + (++uid) + "-" + key;
+    const list = opts.slice(); if(v && !list.some(x => x[0] === v)) list.push([v, v, ""]);
+    const dis = (!ed || o.locked) ? " disabled" : "";
+    return `<div class="pf">${en ? lab(en, zh, o.first) : ""}<div class="radio-row">${list.map(x => `<label><input type="radio" name="${name}" ${o.locked ? "" : `data-key="${key}"`} value="${escapeHtml(x[0])}"${x[0] === v ? " checked" : ""}${dis}> <span>${x[1]}${x[2] ? ` <span class="pzh">${x[2]}</span>` : ""}</span></label>`).join("")}</div></div>`;
+  };
+  const YN = [["No", "No", "无"], ["Yes", "Yes, please specify", "有，请注明"]];
+  const card = (title, zh, inner) => `<div class="card"><div class="section-header"><span>${title} <span class="pzh-h">${zh}</span></span></div><div class="section-body">${inner}</div></div>`;
+
   let h = "";
   const dupIds = profileState.scope === "admin" ? dupMap[e.ID || e.id || "(no id)"] : null;
   if(dupIds){
@@ -1227,39 +1265,50 @@ function renderChildProfile(){
     const sid = escapeHtml(e.ID || e.id || "");
     h += `<div class="prof-dup"><b>&#9888; Possible duplicate</b> - this looks like the same child as: <b>${names}</b>.<div><button type="button" class="act-btn primary" onclick="closeChildProfile(); mergeFromRow('${sid}', this)">Merge duplicates</button><button type="button" class="act-btn" onclick="closeChildProfile(); markNotDuplicate('${sid}', this)">Not a duplicate (sibling / twin)</button></div></div>`;
   }
-  h += health.length ? `<div class="prof-flag">&#9888; ${escapeHtml(health.join("   |   "))}</div>` : "";
-  PROFILE_SECTIONS.forEach(sec => {
-    h += `<div class="prof-sec"><h4>${sec[0]}</h4><div class="prof-grid">`;
-    sec[1].forEach(f => {
-      const key = f[0], label = f[1], type = f[2] || "text", val = profVal(e, key);
-      const full = type === "area" ? " full" : "";
-      if(!ed){
-        h += `<div class="prof-f${full}"><span>${label}</span><b class="${val ? "" : "empty"}">${val ? escapeHtml(val) : "-"}</b></div>`;
-      } else if(type === "area"){
-        h += `<label class="prof-f${full}"><span>${label}</span><textarea data-key="${key}" rows="2">${escapeHtml(val)}</textarea></label>`;
-      } else if(type.indexOf("sel:") === 0){
-        const opts = type.slice(4).split(",");
-        if(val && opts.indexOf(val) < 0) opts.push(val);
-        h += `<label class="prof-f"><span>${label}</span><select data-key="${key}"><option value=""${val ? "" : " selected"}>--</option>${opts.map(o => `<option value="${escapeHtml(o)}"${o === val ? " selected" : ""}>${escapeHtml(o)}</option>`).join("")}</select></label>`;
-      } else if(type === "date" && (!val || /^\d{4}-\d{2}-\d{2}$/.test(val))){
-        h += `<label class="prof-f"><span>${label}</span><input type="date" data-key="${key}" value="${escapeHtml(val)}"></label>`;
-      } else {
-        h += `<label class="prof-f"><span>${label}</span><input type="text" data-key="${key}" value="${escapeHtml(val)}"></label>`;
-      }
-    });
-    h += "</div></div>";
-  });
-  h += `<div class="prof-sec"><h4>Registration</h4><div class="prof-grid">
-    <div class="prof-f"><span>Submitted</span><b>${escapeHtml(profVal(e, "Timestamp") || "-")}</b></div>
-    <div class="prof-f"><span>Child ID</span><b>${escapeHtml(profVal(e, "ID") || "-")}</b></div>
-    <div class="prof-f"><span>Declaration signed by</span><b>${escapeHtml(profVal(e, "DeclName") || "-")}</b></div>
-    <div class="prof-f"><span>Declaration date</span><b>${escapeHtml(profVal(e, "DeclDate") || "-")}</b></div>
-  </div></div>`;
-  h += `<div class="prof-sec"><h4>Change history <span style="font-weight:500;text-transform:none;letter-spacing:0;">(shown here only - not included in the PDF)</span></h4><div id="prof-history"><p class="empty-note" style="margin:6px 0;">Loading history...</p></div></div>`;
+  const health = [];
+  if(String(e.Allergy).toLowerCase() === "yes") health.push("Allergy: " + (e.AllergyDetail || "yes"));
+  if(String(e.Condition).toLowerCase() === "yes") health.push("Medical: " + (e.ConditionDetail || "yes"));
+  if(String(e.Medication).toLowerCase() === "yes") health.push("Medication: " + (e.MedicationDetail || "yes"));
+  if(health.length) h += `<div class="prof-flag">&#9888; ${escapeHtml(health.join("   |   "))}</div>`;
+
+  // summary strip
+  const chip = (t, cls) => t ? `<span class="pchip ${cls || ""}">${escapeHtml(t)}</span>` : "";
+  h += `<div class="prof-hero"><div class="prof-hero-name">${escapeHtml(e.ChildFullName || "")}${e.ChildNickname ? ` <span class="nick">${escapeHtml(e.ChildNickname)}</span>` : ""}</div><div class="prof-hero-chips">${chip(e.ID)}${chip(e.Service, "svc-" + String(e.Service || "").toLowerCase())}${e.AssignedClass ? chip(e.AssignedClass) : chip("Not assigned", "warn")}${chip(e.SecondClass ? "+ " + e.SecondClass : "")}${chip(e.ChildAge ? e.ChildAge + " yrs" : "")}${e.Status === "Inactive" ? chip("Inactive", "off") : chip("Active", "on")}</div></div>`;
+
+  h += card("1. CHILD INFORMATION", "儿童资料",
+    text("ChildFullName", "Child's Full Name (MyKid)", "孩子姓名(中)", { first: true }) +
+    text("ChildNickname", "Preferred Name / Nickname", "孩子姓名(MyKid) (英)") +
+    `<div class="grid2">${text("ChildDob", "Date of Birth", "出生日期", { date: true })}${text("ChildAge", "Age", "年龄")}</div>` +
+    radios("ChildGender", "Gender", "性别", [["Male", "Male", "男"], ["Female", "Female", "女"]]) +
+    text("ChildSchool", "School (if applicable)", "就读学校") +
+    text("ChildGrade", "Grade / Class", "年级/班级") +
+    text("ChildAddress", "Home Address", "住址", { area: true }));
+  h += card("2. PARENT / GUARDIAN INFORMATION", "家长/监护人资料",
+    text("FatherName", "Father / Guardian Name", "父亲/监护人姓名", { first: true }) + text("FatherContact", "Contact Number", "联系电话", { tel: true }) + text("FatherEmail", "Email", "电邮地址", { email: true }) +
+    text("MotherName", "Mother / Guardian Name", "母亲/监护人姓名") + text("MotherContact", "Contact Number", "联系电话", { tel: true }) + text("MotherEmail", "Email", "电邮地址", { email: true }));
+  h += card("3. CHURCH INFORMATION", "教会资料",
+    radios("Service", "Service", "聚会", [["Chinese", "Chinese", "中文"], ["English", "English", "英文"]], { first: true, locked: true }) +
+    radios("IsMember", "Member of Tabernacle of Worship?", "是否是神召会敬拜堂的会友？", [["Yes", "Yes", "是"], ["No", "No", "否"]]) +
+    text("MinistryGroup", "If yes, Ministry / Small Group (SG)", "若是，请填写所参与的事工/小组（SG）"));
+  h += card("4. MEDICAL INFORMATION", "医疗资料",
+    radios("Allergy", "Allergies", "过敏情况", YN, { first: true }) + text("AllergyDetail", "", "") +
+    radios("Condition", "Medical Conditions / Special Needs", "健康状况/特殊需要", YN) + text("ConditionDetail", "", "") +
+    radios("Medication", "Medication Currently Taken", "目前服用的药物", YN) + text("MedicationDetail", "", ""));
+  h += card("5. EMERGENCY CONTACT", "紧急联系人",
+    text("EmergName", "Name", "姓名", { first: true }) + text("EmergRelation", "Relationship", "与孩子的关系") + text("EmergContact", "Contact Number", "联系电话", { tel: true }));
+  const pick = n => `<div class="subcard"><h4>Person ${n} <span class="pzh">人士 ${n}</span></h4><div class="pf-row3">${text("Pickup" + n + "Name", "Name", "姓名")}${text("Pickup" + n + "Contact", "Contact", "联系电话", { tel: true })}${text("Pickup" + n + "Relation", "Relationship", "关系")}</div></div>`;
+  h += card("6. PICK-UP AUTHORIZATION", "接送授权", `<p class="pnote">Authorized persons to pick up my child <span class="pzh">获授权接送我孩子的人士</span></p>` + pick(1) + pick(2));
+  h += card("7. PHOTO & VIDEO PERMISSION", "照片与视频使用许可",
+    radios("PhotoPermission", "Photo / video may be used for Kids Church ministry purposes", "同意儿童教会使用孩子的照片/视频", [["Yes", "Yes", "同意"], ["No", "No", "不同意"]], { first: true }));
+  h += card("8. PARENTS / GUARDIAN WHATSAPP", "家长/监护人 WHATSAPP",
+    text("FatherWhatsapp", "Father's WhatsApp No.", "父亲的 WhatsApp 号码", { tel: true, first: true }) + text("MotherWhatsapp", "Mother's WhatsApp No.", "母亲的 WhatsApp 号码", { tel: true }) + text("GuardianWhatsapp", "Guardian's WhatsApp No.", "监护人的 WhatsApp 号码", { tel: true }));
+  h += card("9. DECLARATION", "家长声明",
+    `<div class="grid2"><div class="pf">${lab("Signed by", "签名", true)}${box(profVal(e, "DeclName") || profVal(e, "Signature"))}</div><div class="pf">${lab("Date", "日期", true)}${box(profVal(e, "DeclDate"))}</div></div><p class="pnote" style="margin-top:10px;">Submitted ${escapeHtml(profVal(e, "Timestamp") || "-")} &middot; the signed declaration cannot be edited.</p>`);
+  h += `<div class="card"><div class="section-header" style="background:#3B302D;"><span>CHANGE HISTORY <span class="pzh-h">(shown here only - not included in the PDF)</span></span></div><div class="section-body" id="prof-history"><p class="empty-note" style="margin:6px 0;">Loading history...</p></div></div>`;
   body.innerHTML = h;
   loadProfileHistory(e);
   if(ed) body.querySelectorAll("[data-key]").forEach(el => el.addEventListener("input", () => {
-    const k = el.getAttribute("data-key"); el.closest(".prof-f").classList.toggle("changed", el.value !== profVal(e, k));
+    const k = el.getAttribute("data-key"); el.closest(".pf").classList.toggle("changed", el.value !== profVal(e, k));
   }));
 }
 const PROFILE_LABELS = (() => { const m = { AssignedClass:"Class", SecondClass:"Second class", Service:"Service", Status:"Status" }; PROFILE_SECTIONS.forEach(sec => sec[1].forEach(f => { m[f[0]] = sec[0].indexOf("Child") === 0 || sec[0] === "Health" || sec[0].indexOf("Photo") === 0 || sec[0].indexOf("Guardian") === 0 ? f[1] : sec[0] + " " + f[1].toLowerCase(); })); return m; })();
@@ -1296,6 +1345,7 @@ async function saveChildProfile(){
   if(btn.disabled) return;
   const fields = {};
   document.querySelectorAll("#prof-body [data-key]").forEach(el => {
+    if(el.type === "radio" && !el.checked) return;
     const k = el.getAttribute("data-key"); let v = el.value;
     if(["ChildFullName","ChildNickname","FatherName","MotherName","EmergName","Pickup1Name","Pickup2Name"].indexOf(k) >= 0) v = tidyName(v);
     else if(["ChildAddress","ChildSchool","ChildGrade","MinistryGroup","EmergRelation","Pickup1Relation","Pickup2Relation"].indexOf(k) >= 0) v = tidyTitle(v);
@@ -1328,12 +1378,12 @@ async function saveChildProfile(){
 }
 document.getElementById("prof-edit-btn").addEventListener("click", () => { profileState.editing = true; renderChildProfile(); });
 document.getElementById("prof-cancel-btn").addEventListener("click", () => {
-  if(document.querySelector("#prof-body .prof-f.changed") && !confirm("Discard your changes?")) return;
+  if(document.querySelector("#prof-body .pf.changed") && !confirm("Discard your changes?")) return;
   profileState.editing = false; renderChildProfile();
 });
 document.getElementById("prof-save-btn").addEventListener("click", saveChildProfile);
 document.getElementById("prof-close-btn").addEventListener("click", () => {
-  if(profileState.editing && document.querySelector("#prof-body .prof-f.changed") && !confirm("Close without saving your changes?")) return;
+  if(profileState.editing && document.querySelector("#prof-body .pf.changed") && !confirm("Close without saving your changes?")) return;
   closeChildProfile();
 });
 document.getElementById("prof-pdf-btn").addEventListener("click", ev => { const e = profileEntry(); if(e) previewChildPdf(e, ev.currentTarget); });
