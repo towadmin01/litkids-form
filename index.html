@@ -286,6 +286,36 @@
   @keyframes shimmer{0%{background-position:100% 0;}100%{background-position:0 0;}}
   .sk-caption{text-align:center;color:var(--ink-soft);font-size:12.5px;margin-top:4px;}
 
+  /* ---------- child profile modal ---------- */
+  .kid-link{background:none;border:0;padding:0;margin:0;font:inherit;font-weight:700;color:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;text-decoration-color:var(--coral);}
+  .kid-link:hover{color:var(--coral-dark);text-decoration-style:solid;}
+  #profile-modal{position:fixed;inset:0;background:rgba(40,30,25,.6);z-index:1090;display:none;align-items:center;justify-content:center;padding:14px;}
+  #profile-modal.open{display:flex;}
+  .prof-dialog{background:#fff;border-radius:14px;width:min(860px,100%);max-height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 14px 50px rgba(0,0,0,.35);}
+  .prof-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--cream);}
+  .prof-bar h3{margin:0;font-size:16px;color:var(--coral-dark);flex:1;min-width:150px;}
+  .prof-bar h3 small{display:block;font-size:11.5px;font-weight:600;color:var(--ink-soft);margin-top:2px;}
+  .prof-body{overflow:auto;padding:6px 18px 18px;}
+  .prof-sec{margin-top:16px;}
+  .prof-sec h4{margin:0 0 8px;font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-soft);border-bottom:2px solid var(--gold);padding-bottom:4px;}
+  .prof-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;}
+  .prof-f{display:flex;flex-direction:column;gap:3px;min-width:0;}
+  .prof-f.full{grid-column:1 / -1;}
+  .prof-f > span{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft);}
+  .prof-f > b{font-size:14px;font-weight:600;color:var(--ink);word-break:break-word;min-height:20px;}
+  .prof-f > b.empty{color:#B9AEA2;font-weight:500;}
+  .prof-f input,.prof-f select,.prof-f textarea{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px;background:#fff;box-sizing:border-box;}
+  .prof-f.changed input,.prof-f.changed select,.prof-f.changed textarea{border-color:var(--coral);background:#FFF8ED;}
+  .prof-flag{margin-top:12px;padding:8px 12px;border-radius:8px;background:#FDECEA;border:1px solid #F3B8B2;color:#B3261E;font-size:13px;font-weight:700;}
+  .prof-hist{list-style:none;margin:0;padding:0;}
+  .prof-hist li{padding:9px 0;border-bottom:1px solid var(--line);font-size:13px;}
+  .prof-hist .when{font-size:11.5px;font-weight:700;color:var(--ink-soft);}
+  .prof-hist .chg{display:block;margin-top:2px;}
+  .prof-hist .chg b{font-weight:700;}
+  .prof-hist .chg s{color:#9A8F84;}
+  .prof-note{font-size:11.5px;color:var(--ink-soft);padding:8px 18px;border-top:1px solid var(--line);background:var(--cream);}
+  @media (max-width:560px){.prof-grid{grid-template-columns:1fr;}.prof-dialog{max-height:100vh;border-radius:10px;}}
+
   /* ---------- PDF preview modal ---------- */
   #pdf-modal{position:fixed;inset:0;background:rgba(40,30,25,.6);z-index:1100;display:none;align-items:center;justify-content:center;padding:14px;}
   #pdf-modal.open{display:flex;}
@@ -430,7 +460,16 @@
   .pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid transparent;font-family:inherit;}
   .pill.on{background:#E3F2EA;color:#2C6B4F;border-color:#B8DCC8;}
   .pill.warn{background:#FFF1D6;color:#8A5A00;border-color:#F1D79B;}
-  .pill.dup{background:#FDE7E4;color:#B3261E;border-color:#F4B6AE;white-space:nowrap;font-size:10.5px;padding:1px 8px;}
+  .pill.dup{background:#D93025;color:#fff;border-color:#B3261E;white-space:nowrap;font-size:11px;font-weight:800;padding:2px 10px;letter-spacing:.02em;animation:dupPulse 1.8s ease-in-out infinite;}
+  @keyframes dupPulse{0%,100%{box-shadow:0 0 0 0 rgba(217,48,37,.45);}50%{box-shadow:0 0 0 5px rgba(217,48,37,0);}}
+  .dup-same{display:block;margin-top:4px;font-size:11.5px;font-weight:700;color:#B3261E;line-height:1.3;}
+  tr.dup-row > td{background:#FFEDEA !important;}
+  tr.dup-row > td:first-child{box-shadow:inset 6px 0 0 #D93025;}
+  .dash-note.dup-alert{background:#FDE7E4;border:2px solid #D93025;color:#8C1D18;font-size:13.5px;}
+  .tab-badge{display:inline-block;min-width:18px;margin-left:6px;padding:1px 6px;border-radius:999px;background:#D93025;color:#fff;font-size:11px;font-weight:800;line-height:1.5;text-align:center;}
+  .prof-dup{margin-top:12px;padding:12px 14px;border-radius:10px;background:#FDE7E4;border:2px solid #D93025;color:#8C1D18;font-size:13.5px;}
+  .prof-dup b{font-weight:800;}
+  .prof-dup .act-btn{margin:8px 8px 0 0;}
   .pill.off{background:#EEE9E3;color:#7C746B;border-color:#D9D1C8;}
   button.pill{cursor:pointer;} button.pill:hover{filter:brightness(.95);} button.pill:disabled{opacity:.6;cursor:progress;}
   .cls-chip.yn{background:#F0E9FF;color:#6A3CCB;border:1px solid #D6C6F7;}
@@ -579,7 +618,7 @@ body.printing-attendance #attendance-print-view{ display:block; padding:0; }
 
   <div class="tabs">
     <button class="tab-btn active" data-tab="submit">Submit Form</button>
-    <button class="tab-btn" data-tab="admin">Admin Report</button>
+    <button class="tab-btn" data-tab="admin">Admin Report<span class="tab-badge" id="tab-dup-badge" style="display:none;" title="Possible duplicate children to check"></span></button>
     <button class="tab-btn" data-tab="coordinator">Coordinator Report</button>
   </div>
 
@@ -968,6 +1007,20 @@ body.printing-attendance #attendance-print-view{ display:block; padding:0; }
 
 </div>
 
+<div id="profile-modal" role="dialog" aria-modal="true" aria-labelledby="prof-title">
+  <div class="prof-dialog">
+    <div class="prof-bar">
+      <h3 id="prof-title">Child profile<small id="prof-sub"></small></h3>
+      <button type="button" class="act-btn" id="prof-edit-btn">Edit</button>
+      <button type="button" class="act-btn primary" id="prof-save-btn" style="display:none;">Save changes</button>
+      <button type="button" class="act-btn ghost" id="prof-cancel-btn" style="display:none;">Cancel</button>
+      <button type="button" class="act-btn ghost" id="prof-pdf-btn">View PDF</button>
+      <button type="button" class="act-btn ghost" id="prof-close-btn">Close</button>
+    </div>
+    <div class="prof-body" id="prof-body"></div>
+    <div class="prof-note" id="prof-note"></div>
+  </div>
+</div>
 <div id="pdf-modal" role="dialog" aria-modal="true" aria-labelledby="pdf-modal-title">
   <div class="pdf-dialog">
     <div class="pdf-bar">
@@ -1123,6 +1176,170 @@ const TIDY_FORM_SENT = ["m-allergy-detail","m-condition-detail","m-medication-de
   if(el) el.addEventListener("blur", () => { const nv = fn(el.value); if(nv !== el.value) el.value = nv; });
 }));
 
+// ===================== Full child profile (view + edit) =====================
+const PROFILE_SECTIONS = [
+  ["Child", [["ChildFullName","Full name"],["ChildNickname","Nickname"],["ChildGender","Gender","sel:Male,Female"],["ChildDob","Date of birth","date"],["ChildAge","Age"],["ChildSchool","School"],["ChildGrade","Grade"],["ChildAddress","Address","area"]]],
+  ["Father", [["FatherName","Name"],["FatherContact","Phone"],["FatherEmail","Email"],["FatherWhatsapp","WhatsApp"]]],
+  ["Mother", [["MotherName","Name"],["MotherContact","Phone"],["MotherEmail","Email"],["MotherWhatsapp","WhatsApp"]]],
+  ["Guardian / church", [["GuardianWhatsapp","Guardian WhatsApp"],["IsMember","TOW member","sel:Yes,No"],["MinistryGroup","Ministry / small group"]]],
+  ["Health", [["Allergy","Allergy","sel:Yes,No"],["AllergyDetail","Allergy details"],["Condition","Medical condition","sel:Yes,No"],["ConditionDetail","Condition details"],["Medication","Medication","sel:Yes,No"],["MedicationDetail","Medication details"]]],
+  ["Emergency contact", [["EmergName","Name"],["EmergRelation","Relationship"],["EmergContact","Phone"]]],
+  ["Authorised pick-up 1", [["Pickup1Name","Name"],["Pickup1Relation","Relationship"],["Pickup1Contact","Phone"]]],
+  ["Authorised pick-up 2", [["Pickup2Name","Name"],["Pickup2Relation","Relationship"],["Pickup2Contact","Phone"]]],
+  ["Photo permission", [["PhotoPermission","Photos may be taken / shared","sel:Yes,No"]]]
+];
+let profileState = { id: null, scope: "admin", editing: false };
+function profileEntry(){
+  const list = profileState.scope === "admin" ? allEntries : coordinatorEntries;
+  return (list || []).find(e => (e.ID || e.id) === profileState.id) || null;
+}
+function openChildProfile(id, scope){
+  profileState = { id: id, scope: scope, editing: false };
+  if(!profileEntry()){ showToast("Could not find this child's record", "err"); return; }
+  renderChildProfile();
+  document.getElementById("profile-modal").classList.add("open");
+  document.getElementById("prof-body").scrollTop = 0;
+}
+function closeChildProfile(){
+  document.getElementById("profile-modal").classList.remove("open");
+  profileState.editing = false;
+}
+function profVal(e, key){ const v = e[key]; return v === undefined || v === null ? "" : String(v); }
+function renderChildProfile(){
+  const e = profileEntry(); if(!e) return;
+  const ed = profileState.editing, body = document.getElementById("prof-body");
+  document.getElementById("prof-title").firstChild.nodeValue = (e.ChildFullName || "Child profile") + " ";
+  document.getElementById("prof-sub").textContent = [e.ID, e.Service, e.AssignedClass, e.SecondClass ? "+ " + e.SecondClass : "", (e.Status === "Inactive" ? "Inactive" : "")].filter(Boolean).join("  \u00b7  ");
+  document.getElementById("prof-edit-btn").style.display = ed ? "none" : "";
+  document.getElementById("prof-save-btn").style.display = ed ? "" : "none";
+  document.getElementById("prof-cancel-btn").style.display = ed ? "" : "none";
+  document.getElementById("prof-note").textContent = ed
+    ? "Changed boxes are highlighted. Class and Active/Inactive are changed in the table. Names and details are tidied to sentence case automatically."
+    : "Class, Active/Inactive and Archive are managed from the table. Press Edit to change any detail below.";
+  const health = [];
+  if(String(e.Allergy).toLowerCase() === "yes") health.push("Allergy: " + (e.AllergyDetail || "yes"));
+  if(String(e.Condition).toLowerCase() === "yes") health.push("Medical: " + (e.ConditionDetail || "yes"));
+  if(String(e.Medication).toLowerCase() === "yes") health.push("Medication: " + (e.MedicationDetail || "yes"));
+  let h = "";
+  const dupIds = profileState.scope === "admin" ? dupMap[e.ID || e.id || "(no id)"] : null;
+  if(dupIds){
+    const names = dupIds.map(i => { const o = allEntries.find(x => (x.ID || x.id) === i); return o ? escapeHtml((o.ChildFullName || i) + " (" + i + ")") : escapeHtml(i); }).join(", ");
+    const sid = escapeHtml(e.ID || e.id || "");
+    h += `<div class="prof-dup"><b>&#9888; Possible duplicate</b> - this looks like the same child as: <b>${names}</b>.<div><button type="button" class="act-btn primary" onclick="closeChildProfile(); mergeFromRow('${sid}', this)">Merge duplicates</button><button type="button" class="act-btn" onclick="closeChildProfile(); markNotDuplicate('${sid}', this)">Not a duplicate (sibling / twin)</button></div></div>`;
+  }
+  h += health.length ? `<div class="prof-flag">&#9888; ${escapeHtml(health.join("   |   "))}</div>` : "";
+  PROFILE_SECTIONS.forEach(sec => {
+    h += `<div class="prof-sec"><h4>${sec[0]}</h4><div class="prof-grid">`;
+    sec[1].forEach(f => {
+      const key = f[0], label = f[1], type = f[2] || "text", val = profVal(e, key);
+      const full = type === "area" ? " full" : "";
+      if(!ed){
+        h += `<div class="prof-f${full}"><span>${label}</span><b class="${val ? "" : "empty"}">${val ? escapeHtml(val) : "-"}</b></div>`;
+      } else if(type === "area"){
+        h += `<label class="prof-f${full}"><span>${label}</span><textarea data-key="${key}" rows="2">${escapeHtml(val)}</textarea></label>`;
+      } else if(type.indexOf("sel:") === 0){
+        const opts = type.slice(4).split(",");
+        if(val && opts.indexOf(val) < 0) opts.push(val);
+        h += `<label class="prof-f"><span>${label}</span><select data-key="${key}"><option value=""${val ? "" : " selected"}>--</option>${opts.map(o => `<option value="${escapeHtml(o)}"${o === val ? " selected" : ""}>${escapeHtml(o)}</option>`).join("")}</select></label>`;
+      } else if(type === "date" && (!val || /^\d{4}-\d{2}-\d{2}$/.test(val))){
+        h += `<label class="prof-f"><span>${label}</span><input type="date" data-key="${key}" value="${escapeHtml(val)}"></label>`;
+      } else {
+        h += `<label class="prof-f"><span>${label}</span><input type="text" data-key="${key}" value="${escapeHtml(val)}"></label>`;
+      }
+    });
+    h += "</div></div>";
+  });
+  h += `<div class="prof-sec"><h4>Registration</h4><div class="prof-grid">
+    <div class="prof-f"><span>Submitted</span><b>${escapeHtml(profVal(e, "Timestamp") || "-")}</b></div>
+    <div class="prof-f"><span>Child ID</span><b>${escapeHtml(profVal(e, "ID") || "-")}</b></div>
+    <div class="prof-f"><span>Declaration signed by</span><b>${escapeHtml(profVal(e, "DeclName") || "-")}</b></div>
+    <div class="prof-f"><span>Declaration date</span><b>${escapeHtml(profVal(e, "DeclDate") || "-")}</b></div>
+  </div></div>`;
+  h += `<div class="prof-sec"><h4>Change history <span style="font-weight:500;text-transform:none;letter-spacing:0;">(shown here only - not included in the PDF)</span></h4><div id="prof-history"><p class="empty-note" style="margin:6px 0;">Loading history...</p></div></div>`;
+  body.innerHTML = h;
+  loadProfileHistory(e);
+  if(ed) body.querySelectorAll("[data-key]").forEach(el => el.addEventListener("input", () => {
+    const k = el.getAttribute("data-key"); el.closest(".prof-f").classList.toggle("changed", el.value !== profVal(e, k));
+  }));
+}
+const PROFILE_LABELS = (() => { const m = { AssignedClass:"Class", SecondClass:"Second class", Service:"Service", Status:"Status" }; PROFILE_SECTIONS.forEach(sec => sec[1].forEach(f => { m[f[0]] = sec[0].indexOf("Child") === 0 || sec[0] === "Health" || sec[0].indexOf("Photo") === 0 || sec[0].indexOf("Guardian") === 0 ? f[1] : sec[0] + " " + f[1].toLowerCase(); })); return m; })();
+function historyItemHtml(what){
+  const parts = String(what).split(" | ").map(x => {
+    const m = x.match(/^(\w+): '([\s\S]*)' -> '([\s\S]*)'$/);
+    if(m) return `<span class="chg"><b>${escapeHtml(PROFILE_LABELS[m[1]] || m[1])}</b>: <s>${escapeHtml(m[2] || "(blank)")}</s> &rarr; ${escapeHtml(m[3] || "(blank)")}</span>`;
+    const k = x.match(/^(\w+)\s*->\s*(.*)$/);
+    if(k) return `<span class="chg"><b>${escapeHtml(PROFILE_LABELS[k[1]] || k[1])}</b> &rarr; ${escapeHtml(k[2])}</span>`;
+    return `<span class="chg">${escapeHtml(x)}</span>`;
+  });
+  return parts.join("");
+}
+async function loadProfileHistory(e){
+  const id = e.ID || e.id, box = document.getElementById("prof-history");
+  if(!box) return;
+  const regLine = `<li><span class="when">${escapeHtml(e.Timestamp || "")} &middot; Parent</span><span class="chg">Registration submitted</span></li>`;
+  try{
+    const admin = profileState.scope === "admin";
+    const res = await fetch(SHEET_ENDPOINT, { method: "POST", body: JSON.stringify({ action:"getChildHistory", id: id, pass: admin ? adminPasscodeValue : coordinatorPasscodeValue }) });
+    const data = await res.json();
+    if(data.status === "error") throw new Error(data.message || "failed");
+    if(profileState.id !== id) return;
+    const live = document.getElementById("prof-history"); if(!live) return;
+    live.innerHTML = `<ul class="prof-hist">${(data.history || []).map(r => `<li><span class="when">${escapeHtml(r.time)} &middot; ${escapeHtml(r.by)}</span>${historyItemHtml(r.what)}</li>`).join("")}${regLine}</ul>`;
+  }catch(err){
+    const live = document.getElementById("prof-history"); if(!live) return;
+    live.innerHTML = `<ul class="prof-hist">${regLine}</ul><p class="empty-note" style="margin:6px 0;">Could not load edit history (${escapeHtml(err.message || err)}). It needs the latest Apps Script version.</p>`;
+  }
+}
+async function saveChildProfile(){
+  const e = profileEntry(); if(!e) return;
+  const btn = document.getElementById("prof-save-btn");
+  if(btn.disabled) return;
+  const fields = {};
+  document.querySelectorAll("#prof-body [data-key]").forEach(el => {
+    const k = el.getAttribute("data-key"); let v = el.value;
+    if(["ChildFullName","ChildNickname","FatherName","MotherName","EmergName","Pickup1Name","Pickup2Name"].indexOf(k) >= 0) v = tidyName(v);
+    else if(["ChildAddress","ChildSchool","ChildGrade","MinistryGroup","EmergRelation","Pickup1Relation","Pickup2Relation"].indexOf(k) >= 0) v = tidyTitle(v);
+    else if(["AllergyDetail","ConditionDetail","MedicationDetail"].indexOf(k) >= 0) v = tidySentence(v);
+    else v = v.trim();
+    if(v !== profVal(e, k)) fields[k] = v;
+  });
+  if(!Object.keys(fields).length){ showToast("No changes to save", "ok"); profileState.editing = false; renderChildProfile(); return; }
+  if(fields.ChildDob){ const ca = calAge(fields.ChildDob); if(ca !== null) fields.ChildAge = String(ca); }
+  if(fields.ChildFullName === "") { showToast("The child's name cannot be empty", "err"); return; }
+  const restore = setBusy(btn, "Saving...");
+  showToast("Saving changes... please wait", "busy");
+  try{
+    const admin = profileState.scope === "admin";
+    const res = await fetch(SHEET_ENDPOINT, { method: "POST", body: JSON.stringify(admin
+      ? { action:"updateEntry", id: profileState.id, fields: fields, pass: adminPasscodeValue }
+      : { action:"coordinatorUpdateEntry", id: profileState.id, fields: fields, pass: coordinatorPasscodeValue }) });
+    const data = await res.json();
+    if(data.status === "error") throw new Error(data.message || "update failed");
+    Object.assign(e, fields);
+    profileState.editing = false;
+    restore();
+    renderChildProfile();
+    if(admin) renderTable(); else { try{ await loadCoordinatorEntries(); }catch(_){ renderCoordinatorTable(); } }
+    showToast("Profile saved", "ok");
+  }catch(err){
+    restore();
+    showToast("Could not save changes: " + (err.message || err), "err");
+  }
+}
+document.getElementById("prof-edit-btn").addEventListener("click", () => { profileState.editing = true; renderChildProfile(); });
+document.getElementById("prof-cancel-btn").addEventListener("click", () => {
+  if(document.querySelector("#prof-body .prof-f.changed") && !confirm("Discard your changes?")) return;
+  profileState.editing = false; renderChildProfile();
+});
+document.getElementById("prof-save-btn").addEventListener("click", saveChildProfile);
+document.getElementById("prof-close-btn").addEventListener("click", () => {
+  if(profileState.editing && document.querySelector("#prof-body .prof-f.changed") && !confirm("Close without saving your changes?")) return;
+  closeChildProfile();
+});
+document.getElementById("prof-pdf-btn").addEventListener("click", ev => { const e = profileEntry(); if(e) previewChildPdf(e, ev.currentTarget); });
+document.getElementById("profile-modal").addEventListener("click", ev => { if(ev.target.id === "profile-modal") document.getElementById("prof-close-btn").click(); });
+document.addEventListener("keydown", ev => { if(ev.key === "Escape" && document.getElementById("profile-modal").classList.contains("open") && !document.getElementById("pdf-modal").classList.contains("open")) document.getElementById("prof-close-btn").click(); });
+
 async function previewChildPdf(entry, btn){
   if(typeof PDFLib === "undefined" || typeof fontkit === "undefined"){
     showToast("PDF tools are still loading - please try again in a few seconds.", "err");
@@ -1258,7 +1475,20 @@ function classDisplayLabel(c){
   return c.ageLabel ? `${c.name} (${c.ageLabel})` : c.name;
 }
 
+// Age = this calendar year minus birth year, so every child's age goes up by one on 1 January
+// (a child born 19 Aug 2019 shows 8 from 1 Jan 2027).
+function calAge(dobStr, refYear){
+  const m = String(dobStr || "").match(/^(\d{4})-\d{2}-\d{2}/);
+  if(!m) return null;
+  return Math.max(0, (refYear || new Date().getFullYear()) - (+m[1]));
+}
+function normalizeAges(list){
+  (list || []).forEach(e => { const a = calAge(e.ChildDob); if(a !== null) e.ChildAge = String(a); });
+  return list;
+}
 function ageInMonths(dobStr){
+  const ca = calAge(dobStr);
+  if(ca !== null) return ca * 12;
   if(!dobStr) return null;
   const dob = new Date(dobStr);
   if(isNaN(dob.getTime())) return null;
@@ -1273,6 +1503,10 @@ function classListFor(congregation){
   return base ? base.concat(CLASS_DEFINITIONS.Youth) : [];
 }
 
+(function(){
+  const d = document.getElementById("c-dob"), a = document.getElementById("c-age");
+  if(d && a) d.addEventListener("change", () => { const ca = calAge(d.value); if(ca !== null) a.value = String(ca); });
+})();
 function suggestClass(congregation, dobStr){
   const months = ageInMonths(dobStr);
   const list = classListFor(congregation);
@@ -1434,7 +1668,7 @@ function unlockAdmin(){
         return;
       }
       adminUnlocked = true;
-      allEntries = data.entries || [];
+      allEntries = normalizeAges(data.entries || []);
       document.getElementById("admin-gate").style.display = "none";
       document.getElementById("admin-content").style.display = "block";
       statusEl.innerHTML = "";
@@ -1568,7 +1802,8 @@ function duplicateMap(){
 }
 function dupPill(e){
   const others = dupMap[e.ID || e.id || "(no id)"];
-  return others ? ` <span class="pill dup" title="Looks like the same child as: ${escapeHtml(others.join(", "))} (similar name, birth date, age or parents). Merge them or archive the extra.">Possible duplicate</span>` : "";
+  const label = ids => ids.map(i => { const o = allEntries.find(x => (x.ID || x.id) === i); return o ? (o.ChildFullName || i) + " (" + i + ")" : i; }).join(", ");
+  return others ? ` <span class="pill dup" title="Looks like the same child as: ${escapeHtml(others.join(", "))} (similar name, birth date, age or parents). Merge them or archive the extra.">&#9888; DUPLICATE?</span><span class="dup-same">Same child as: ${escapeHtml(label(others))}</span>` : "";
 }
 // sure = every record has a similar name AND the same, non-empty birth date as the one that would be kept
 function groupIsExact(g){
@@ -1767,11 +2002,12 @@ function renderDashboard(){
 
   const cands = youthCandidates();
   const dupCount = Object.keys(dupMap).length;
+  { const bd = document.getElementById("tab-dup-badge"); if(bd){ bd.style.display = dupCount ? "" : "none"; bd.textContent = dupCount ? "\u26a0 " + dupCount : ""; } }
   const exactGroups = dupGroups().filter(groupIsExact).length;
   document.getElementById("dash-note").innerHTML = (cands.length
     ? `<div class="dash-note"><span><b>${cands.length}</b> active ${cands.length === 1 ? "child is" : "children are"} 13 or older and not yet in Youth Network.</span><button type="button" class="act-btn primary" onclick="promoteYouth(this)">Move to Youth Network</button></div>`
     : "") + (dupCount
-    ? `<div class="dash-note"><span><b>${dupCount}</b> submissions look like the same child as another one (similar name, birth date, age or parents; possible duplicates, so a child may be counted twice). Merge them, or archive the extra.</span><span style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="act-btn" onclick="showDuplicates()">Show them</button>${exactGroups ? `<button type="button" class="act-btn primary" onclick="mergeAllExact(this)">${ICON_MERGE} Merge ${exactGroups} exact match${exactGroups === 1 ? "" : "es"}</button>` : ""}</span></div>`
+    ? `<div class="dash-note dup-alert"><span>&#9888; <b>${dupCount} possible duplicate submissions</b> - they look like the same child as another one (similar name, birth date, age or parents), so a child may be counted twice. Please check each one: Merge, archive the extra, or press "Not a duplicate" for siblings or twins.</span><span style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="act-btn" onclick="showDuplicates()">Review duplicates</button>${exactGroups ? `<button type="button" class="act-btn primary" onclick="mergeAllExact(this)">${ICON_MERGE} Merge ${exactGroups} exact match${exactGroups === 1 ? "" : "es"}</button>` : ""}</span></div>`
     : "");
   const noSvc = countBy(allEntries, e => !e.Service && !e.AssignedClass);
   document.getElementById("dash-groups").innerHTML = dashDetailHtml(groups, adminDashSel, allEntries, "admin") +
@@ -2155,7 +2391,7 @@ async function loadEntries(){
     const res = await fetch(SHEET_ENDPOINT + "?action=getEntries&pass=" + encodeURIComponent(adminPasscodeValue));
     const data = await res.json();
     if(data.status === "error") throw new Error(data.message || "unauthorized");
-    allEntries = data.entries || [];
+    allEntries = normalizeAges(data.entries || []);
     renderTable();
   }catch(e){
     wrap.innerHTML = '<p class="empty-note">Could not load submissions: ' + escapeHtml(e.message||String(e)) + '</p>';
@@ -2189,7 +2425,7 @@ function unlockCoordinator(){
       }
       coordinatorUnlocked = true;
       coordinatorClasses = data.classes || [];
-      coordinatorEntries = data.entries || [];
+      coordinatorEntries = normalizeAges(data.entries || []);
       coordinatorName = data.coordinatorName || "My class";
       coordinatorMain = !!data.main;
       sortCoordinatorEntries();
@@ -2269,7 +2505,7 @@ async function loadCoordinatorEntries(){
     const data = await res.json();
     if(data.status === "error") throw new Error(data.message || "unauthorized");
     coordinatorClasses = data.classes || [];
-    coordinatorEntries = data.entries || [];
+    coordinatorEntries = normalizeAges(data.entries || []);
     coordinatorMain = !!data.main;
     sortCoordinatorEntries();
     renderCoordinatorHeader();
@@ -2345,7 +2581,7 @@ function renderCoordinatorTable(){
       </tr>`;
     } else {
       html += `<tr data-id="${escapeHtml(id)}">
-        <td>${escapeHtml(e.ChildFullName||"")}${isActive(e)?"":' <span class="pill off">Inactive</span>'}${e.ChildNickname ? `<br><span class="nick">${escapeHtml(e.ChildNickname)}</span>` : ""}</td>
+        <td><button type="button" class="kid-link" onclick="openChildProfile('${id}','coord')" title="Open full profile">${escapeHtml(e.ChildFullName||"")}</button>${isActive(e)?"":' <span class="pill off">Inactive</span>'}${e.ChildNickname ? `<br><span class="nick">${escapeHtml(e.ChildNickname)}</span>` : ""}</td>
         <td>${escapeHtml(e.ChildDob||"")}<br><span style="color:var(--ink-soft)">${e.ChildAge ? escapeHtml(e.ChildAge) + " yrs" : ""}</span></td>
         <td>${escapeHtml(e.Service||"")}</td>
         <td>${e.AssignedClass ? escapeHtml(e.AssignedClass) : '<span class="pill warn">Not assigned</span>'}${e.SecondClass ? `<br><span style="color:var(--ink-soft)">+ ${escapeHtml(e.SecondClass)}</span>` : ""}</td>
@@ -2400,6 +2636,7 @@ async function saveCoordinatorEdit(id, btn){
     PhotoPermission: v("edit-coord-photo"),
     AssignedClass: newClass
   };
+  { const ca = calAge(fields.ChildDob); if(ca !== null) fields.ChildAge = String(ca); }
   try{
     const res = await fetch(SHEET_ENDPOINT, {
       method: "POST",
@@ -2597,11 +2834,7 @@ document.getElementById("att-export-coord").addEventListener("click", ()=>{
 function ageOnDate(dobStr, ref, isZh, fallback){
   const m = String(dobStr || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
   if(!m) return fallback ? String(fallback) : "";
-  let months = (ref.getFullYear() - (+m[1])) * 12 + (ref.getMonth() - (+m[2] + -1));
-  if(ref.getDate() < (+m[3])) months -= 1;
-  if(months < 0) months = 0;
-  const y = Math.floor(months / 12), mo = months % 12;
-  return String(y);   // whole years only
+  return String(Math.max(0, ref.getFullYear() - (+m[1])));   // calendar-year age, whole years only
 }
 
 const ATT_SPARE_ROWS = 3;     // blank numbered rows after the last child
@@ -2762,11 +2995,7 @@ const ICON_PRINT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColo
 
 function eventAgeOn(e, ref){
   const m = String(e.ChildDob || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if(m){
-    let months = (ref.getFullYear() - (+m[1])) * 12 + (ref.getMonth() - (+m[2] - 1));
-    if(ref.getDate() < (+m[3])) months -= 1;
-    return Math.max(0, Math.floor(months / 12));
-  }
+  if(m) return Math.max(0, ref.getFullYear() - (+m[1]));
   const a = parseFloat(e.ChildAge);
   return isNaN(a) ? null : Math.floor(a);
 }
@@ -3181,8 +3410,8 @@ function renderTable(){
         </td>
       </tr>`;
     } else {
-      html += `<tr data-id="${escapeHtml(id)}">
-        <td>${escapeHtml(e.ChildFullName||"")}${dupPill(e)}${e.ChildNickname ? `<br><span class="nick">${escapeHtml(e.ChildNickname)}</span>` : ""}</td>
+      html += `<tr data-id="${escapeHtml(id)}"${dupMap[id || "(no id)"] ? ' class="dup-row"' : ''}>
+        <td><button type="button" class="kid-link" onclick="openChildProfile('${id}','admin')" title="Open full profile">${escapeHtml(e.ChildFullName||"")}</button>${dupPill(e)}${e.ChildNickname ? `<br><span class="nick">${escapeHtml(e.ChildNickname)}</span>` : ""}</td>
         <td>${escapeHtml(e.ChildDob||"")}<br><span style="color:var(--ink-soft)">${e.ChildAge ? escapeHtml(e.ChildAge) + " yrs" : ""}</span></td>
         <td>${escapeHtml(congregation)}</td>
         <td>${classSelectHtml}</td>
@@ -3228,6 +3457,7 @@ async function saveEntryEdits(id, btn){
     PhotoPermission: v("edit-photo"),
     Status: v("edit-status")
   };
+  { const ca = calAge(fields.ChildDob); if(ca !== null) fields.ChildAge = String(ca); }
   ["ChildFullName","ChildNickname","FatherName","MotherName"].forEach(k => { if(typeof fields[k] === "string") fields[k] = tidyName(fields[k]); });
   ["AllergyDetail","ConditionDetail"].forEach(k => { if(typeof fields[k] === "string") fields[k] = tidySentence(fields[k]); });
   try{
